@@ -4,7 +4,7 @@
 
 ## 1. Evidence scope and status
 
-The available Upasana build consoles, earlier PowerShell outputs and individual M3 documentation establish the technical CI baseline. The M3.10.6 terminal output additionally establishes successful runtime endpoint checks, deliberate shutdown and a clean synchronized feature branch at `a54bc15`. Build #19 console, independent artifact traceability and current common-documentation fingerprints have now been verified. The Dockerfile fallback spelling, visual documentation review, final evidence commit and Pull Request/merge remain pending. A successful image build alone does not prove runtime endpoint behavior.
+The available Upasana build consoles, earlier PowerShell outputs and individual M3 documentation establish the technical CI baseline. The M3.10.6 terminal output additionally establishes successful runtime endpoint checks, deliberate shutdown and a clean synchronized feature branch at `a54bc15`. Build #19 console, independent artifact traceability and current common-documentation fingerprints have now been verified. The fallback spelling was corrected in `71121ee`; Build #20 and its runtime/shutdown regression are verified (Section 15). Visual documentation review, final addendum publication and Pull Request/merge remain pending. A successful image build alone does not prove runtime endpoint behavior.
 
 ## 2. Historical M0–M2 baseline
 
@@ -48,6 +48,7 @@ The table is a selected technical history, not a complete Git log. Source revisi
 | #13 (inferred number) | `586d455` | Intentional FAILURE; invalid image name rejected, later stages skipped (earlier record) |
 | #14 | `586d455` | SUCCESS; restored defaults, technical baseline console inspected |
 | #19 | `a54bc15` | SUCCESS; all five stages passed, pytest 0.25s; uppercase Dockerfile; image and runtime verified |
+| #20 | `71121ee` | SUCCESS; all five stages passed, pytest 0.21s; corrected fallback; image and runtime verified |
 
 Build numbers are local to the job. The inferred numbers require corresponding build history or console confirmation. Earlier failed-run outcomes are retained from Upasana's prior implementation record; the corresponding raw failure consoles were not available for fresh inspection. Recovery was manual, not AI-driven or automated remediation.
 
@@ -125,9 +126,12 @@ The common files total 103,279 bytes and 2,691 lines. Compare local copies with 
 - [x] Traceability recheck and shutdown JSON reports supplied and checked against console.
 - [x] Reviewed cumulative implementation diff: Dockerfile name and Jenkins parameter default changed; other listed technical paths unchanged.
 - [x] Committed whitespace check returned 0.
-- [ ] Inspect actual Jenkinsfile DOCKERFILE_PATH fallback; correct and retest if needed.
+- [x] Correct Jenkinsfile DOCKERFILE_PATH fallback, commit and push; Build #20 normal-parameter regression passed.
+- [x] CI-20 runtime, traceability, shutdown and eleven image identity checks passed.
+- [ ] Directly exercise null-parameter fallback/fresh-job initialization (not demonstrated by Build #20).
 - [ ] Review Markdown previews, Mermaid rendering, headings and local links.
-- [ ] Verify, commit and push final individual evidence and environment profile.
+- [x] Publish initial individual evidence and environment profile (`f113cc4`).
+- [ ] Review, commit and push final CI-20 addendum and refreshed environment profile.
 - [ ] Complete Pull Request, merge and synchronization checks.
 - [ ] Confirm inferred historical failed-build numbers if consoles are available.
 
@@ -156,9 +160,10 @@ Append milestone-specific results, dates, commands and artifact revisions as wor
 | Local/remote-tracking branch divergence | 0 ahead / 0 behind |
 | Common documentation hashes | 4/4 matched; original individual hashes 2/2 matched |
 | Committed whitespace check | Exit code 0 |
-| Visual review, Mermaid rendering and final publication | Pending |
+| Visual review and Mermaid rendering | Pending |
+| Initial individual publication | `f113cc4`, pushed and synchronized |
 
-The Git history after `586d455` contains `c31433d` (Jenkinsfile default update), `5c8609c` (intermediate Dockerfile edit), `c92062c` (rename) and `a54bc15` (six documentation files). The net comparison reports `R100 dockerfile Dockerfile` and a modified Jenkinsfile. The only net Jenkinsfile difference shown is `DOCKERFILE_PATH` defaultValue changing from lowercase `dockerfile` to uppercase `Dockerfile`. Both historical and current application Dockerfile blobs are `f76e984fe147b74ad941b3397e9ff2903ba2ca6c`. The remaining listed technical paths comparison returned 0. Therefore the cumulative diff is not documentation-only, although the final documentation commit itself is. Build #19 successfully used uppercase `Dockerfile`. The null-parameter fallback spelling has not been independently inspected; a successful default-parameter build does not prove fresh-job initialization. The two outdated current filename entries in the individual environment profile were corrected locally. Final individual edits are not yet committed.
+The Git history after `586d455` contains `c31433d` (Jenkinsfile default update), `5c8609c` (intermediate Dockerfile edit), `c92062c` (rename) and `a54bc15` (six documentation files). The net comparison reports `R100 dockerfile Dockerfile` and a modified Jenkinsfile. The only net Jenkinsfile difference shown is `DOCKERFILE_PATH` defaultValue changing from lowercase `dockerfile` to uppercase `Dockerfile`. Both historical and current application Dockerfile blobs are `f76e984fe147b74ad941b3397e9ff2903ba2ca6c`. The remaining listed technical paths comparison returned 0. Therefore the cumulative diff is not documentation-only, although the final documentation commit itself is. Build #19 successfully used uppercase `Dockerfile`. The subsequent fallback inspection found lowercase `dockerfile`; commit `71121ee` corrected it (Section 15). A successful default-parameter build does not prove fresh-job initialization. The corrected environment profile and CI-19 evidence were published in `f113cc4`.
 
 ## 12. Final CI — Build #19 and artifact traceability
 
@@ -241,4 +246,74 @@ Historical application containers `198e01f9f6ec` (CI-7), `3d15b2f18299` (M2.10) 
 
 The eight-image automated identity check covered the seven historical tags and CI-19; CI-16 and CI-18 were separately observed in the inventory. Do not describe this as ten automated identity comparisons. Preserve all ten tags. The uploaded shutdown report confirms the same container and revision as the traceability report and console, port release, Jenkins running, clean Git state and zero containers matching both Python ancestor filters.
 
-Before publication: inspect the Jenkinsfile fallback spelling, review Markdown and Mermaid rendering, and verify the final individual document diff. Preserve the original runtime report and the uploaded traceability and shutdown reports outside Git. If the fallback requires a technical edit, validate the corrected revision with a new build and update the evidence accordingly. Record the actual final evidence commit and Pull Request/merge results only after they occur. M4–M9 remain planned. No automated CD or AI recovery is claimed.
+Subsequent correction and regression evidence are recorded in Section 15. Before final publication, review Markdown and Mermaid rendering and verify the final individual document diff. Preserve the original runtime report and the uploaded traceability and shutdown reports outside Git. Record the actual final evidence commit and Pull Request/merge results only after they occur. M4–M9 remain planned. No automated CD or AI recovery is claimed.
+
+## 15. Final fallback correction and CI-20 regression (M3.10.7 addendum)
+
+On 13 December 2026 (IST), the previously published individual documentation commit `f113cc4` was followed by `71121eeaba39c81f4c0a1454d168fdd18c33a05e` (`fix(m3): align Dockerfile fallback with case-sensitive filename`). The supplied Git diff confirms one insertion and one deletion in `Jenkinsfile` only: the null-parameter fallback changed from `dockerfile` to `Dockerfile`. The parameter default was already uppercase. Both revisions were pushed; local and fetched remote-tracking revisions matched at the technical fix, with zero divergence and a clean working tree. The cumulative diff from CI-19 revision `a54bc15` contains only the Jenkinsfile correction and the two individual documentation files. Committed whitespace check returned 0. The four common documents were unchanged.
+
+### 15.1. Final Jenkins regression
+
+| Check | Observed result |
+|---|---|
+| Job and build | `ai-devops-platform-ci`, #20 |
+| Checkout | `71121eeaba39c81f4c0a1454d168fdd18c33a05e` |
+| Parameters | TEST_IMAGE `python:3.13-slim`; IMAGE_NAME `ai-devops-platform`; DOCKERFILE_PATH `Dockerfile`; APP_ENV `development` |
+| Five stages | Checkout, Validate Configuration, Verify Environment, Automated Tests, Build Docker Image — passed |
+| CI environment | Git 2.47.3; Docker CLI 26.1.5+dfsg1; Docker Desktop 4.45.0; Engine 28.3.3; Buildx 0.13.1+ds1 |
+| Installed test dependencies | Python 3.13.18; Flask 3.1.3; pytest 9.2.0; python-dotenv 1.2.4 |
+| Automated test | `tests/test_health.py::test_health` passed; 1 passed in 0.21s; exit 0 |
+| Temporary test container | `152be73a844713b9bf5c5bb36375ca026d0b39108589cb6b53973f2269efcebe`; cleanup command logged |
+| Image build | `docker buildx build --load`, cached application layers, revision label supplied |
+| Artifact | `ai-devops-platform:ci-20`, 217 MB reported |
+| Full image ID | `sha256:03fd667dd835ceed3cab286b7320ad2d51384372df1a38d66c90d14526b1015b` |
+| Result | `Finished: SUCCESS` |
+
+The console reports an unknown or anonymous initiator; review authentication and build authorization. Git default-tool and pip root warnings did not prevent success. This verifies the ordinary parameterized path, not direct null-parameter execution. Dependencies were freshly installed in the test container; application image layers were cached. CI-20 package versions were not independently re-inspected at runtime.
+
+### 15.2. Final runtime and shutdown
+
+| Check | Observed result |
+|---|---|
+| Container | `ai-devops-platform-ci-20` |
+| Full container ID | `cda7b79e805180b212d66c38a2794b72496bd482cb4fc7d82fffa71a70f5a977` |
+| Image and revision match | Both true; independently cross-checked with console and both JSON reports |
+| Host binding | `127.0.0.1:5000` to `5000/tcp` |
+| Root endpoint | HTTP 200; AI DevOps Platform is running |
+| Health endpoint | HTTP 200; status healthy; environment development |
+| Docker health | healthy; failing streak 0; latest exit 0 |
+| Repeated checks | 5/5 |
+| Docker stop command | Exit 0 |
+| Container and image preserved | True; running false; status exited |
+| Process exit / OOMKilled / error | 137 / false / empty |
+| Started (UTC) | 2026-12-12T19:54:57.227678102Z |
+| Finished (UTC) | 2026-12-12T19:55:58.615962203Z |
+| Observed duration | Approximately 61.39 seconds |
+| Port 5000 listeners | 0 |
+| Jenkins running | True |
+| Python 3.13 / 3.12 ancestor-filter counts | 0 / 0 |
+| Git working tree | Clean at tested revision |
+
+The runtime and shutdown JSON files were directly parsed and their full container ID, image ID, revision and build number match. The image ID and checkout revision also match the console. Exit 137 is consistent with SIGKILL during deliberate shutdown, possibly after the stop timeout; no OOM kill was reported, and the exact cause is not established. This is not a graceful process exit or a long-duration reliability test.
+
+### 15.3. Final image preservation
+
+All eleven expected tags passed explicit short image ID comparisons after shutdown (not just inventory observation):
+
+| Image tag | Short image ID |
+|---|---|
+| `ai-devops-platform:ci-20` | `03fd667dd835` |
+| `ai-devops-platform:ci-19` | `4592930c950c` |
+| `ai-devops-platform:ci-18` | `62aeacf2a28c` |
+| `ai-devops-platform:ci-16` | `69693346cdd1` |
+| `ai-devops-platform:ci-14` | `f78ddc3caecf` |
+| `ai-devops-platform-demo:ci-12` | `25691782d7af` |
+| `ai-devops-platform:ci-11` | `bb21be1ba2d2` |
+| `ai-devops-platform:ci-9` | `598d5bd982d3` |
+| `ai-devops-platform:ci-7` | `676fd29c36c2` |
+| `ai-devops-platform:m2.10` | `ca5d7ba13ab9` |
+| `ai-devops-platform:m2` | `148c73299fac` |
+
+### 15.4. Evidence and remaining closure
+
+Sources: Build #20 console, CI-20 PowerShell regression output, `M3.10_Final_CI20_Runtime_Upasana.json` and `M3.10_Final_CI20_Shutdown_Upasana.json`. Preserve these outside Git along with the historical CI-19 evidence. The exact temporary test-container ID can be checked separately if desired; the console cleanup command and zero ancestor-filter counts support cleanup. The final evidence commit is not yet made; its revision will differ from the historical tested revision. No new build is needed solely for an evidence-only commit. Markdown/Mermaid rendering and local-link review, Pull Request creation, merge and main synchronization remain pending. Fresh-job initialization and direct null-parameter execution remain untested. No automated deployment or AI remediation is claimed.

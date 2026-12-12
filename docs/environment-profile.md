@@ -1,6 +1,6 @@
 # Individual Environment Profile — Upasana Parmar
 
-**Baseline:** 12 December 2026, M3 technical environment; refreshed for M3.10 using Build #19 and the verified uppercase Dockerfile filename; final closure pending. This is an individual record, not shared configuration for the other member. Update it when the environment changes; retain historical evidence in [verification results](verification-results.md).
+**Baseline:** 12–13 December 2026, M3 technical environment; refreshed for M3.10 using Builds #19 and #20 and verified uppercase Dockerfile configuration; final closure pending. This is an individual record, not shared configuration for the other member. Update it when the environment changes; retain historical evidence in [verification results](verification-results.md).
 
 ## 1. Repository and development environment
 
@@ -33,10 +33,10 @@
 | Java | Eclipse Temurin 21.0.12.1 LTS |
 | Jenkins Docker CLI | 26.1.5+dfsg1 |
 | Jenkins Buildx | 0.13.1+ds1 |
-| CI Python (builds 14 and 19) | 3.13.18 |
-| CI pytest (builds 14 and 19) | 9.2.0 |
-| CI Flask (builds 14 and 19) | 3.1.3 |
-| CI python-dotenv (builds 14 and 19) | 1.2.4 |
+| CI Python (builds 14, 19 and 20) | 3.13.18 |
+| CI pytest (builds 14, 19 and 20) | 9.2.0 |
+| CI Flask (builds 14, 19 and 20) | 3.1.3 |
+| CI python-dotenv (builds 14, 19 and 20) | 1.2.4 |
 
 Dependency versions in the CI row are observed installed versions, not pinned requirements. Mutable image tags and unpinned packages can change later builds.
 
@@ -93,7 +93,7 @@ Jenkins uses the host Docker engine, not a nested daemon. The recorded startup c
 | DOCKERFILE_PATH | `Dockerfile` | Existing relative file resolving within workspace |
 | APP_ENV | `development` | `development` or `testing` |
 
-The environment parameter affects the temporary test container, not the final image runtime defaults. The selected test image does not alter the application base image. The test does not assert the returned environment field. Python 3.12 and alternate Dockerfile selection have not been independently verified. Build #19 successfully used uppercase `Dockerfile`; the null-parameter fallback spelling and fresh-job initialization remain to be independently checked.
+The environment parameter affects the temporary test container, not the final image runtime defaults. The selected test image does not alter the application base image. The test does not assert the returned environment field. Python 3.12 and alternate Dockerfile selection have not been independently verified. Builds #19 and #20 successfully used uppercase `Dockerfile`. Commit `71121ee` corrected the null-parameter fallback spelling to uppercase `Dockerfile`; both default and fallback are now aligned. Build #20 passed normal-parameter regression; direct null-parameter execution and fresh-job initialization remain untested.
 
 ## 5. Read-only environment verification
 
