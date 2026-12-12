@@ -25,7 +25,7 @@ pipeline {
 
         string(
             name: 'DOCKERFILE_PATH',
-            defaultValue: 'dockerfile',
+            defaultValue: 'Dockerfile',
             description: 'Relative path to the application Dockerfile',
             trim: true
         )
