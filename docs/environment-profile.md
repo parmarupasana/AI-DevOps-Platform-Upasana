@@ -1,6 +1,6 @@
 # Individual Environment Profile — Upasana Parmar
 
-**Baseline:** 12 December 2026, M3 technical environment; prepared for common-documentation adoption. This is an individual record, not shared configuration for the other member. Update it when the environment changes; retain historical evidence in [verification results](verification-results.md).
+**Baseline:** 12 December 2026, M3 technical environment; refreshed for M3.10 using Build #19 and the verified uppercase Dockerfile filename; final closure pending. This is an individual record, not shared configuration for the other member. Update it when the environment changes; retain historical evidence in [verification results](verification-results.md).
 
 ## 1. Repository and development environment
 
@@ -16,7 +16,7 @@
 | Local Python | 3.13.1 |
 | Local pytest | 9.1.1 |
 | CI Git | 2.47.3 |
-| Application Dockerfile | `dockerfile` (case-sensitive in Linux) |
+| Application Dockerfile | `Dockerfile` (case-sensitive in Linux) |
 | Jenkins image definition | `jenkins/Dockerfile` |
 | Pipeline definition | `Jenkinsfile` |
 
@@ -33,10 +33,10 @@
 | Java | Eclipse Temurin 21.0.12.1 LTS |
 | Jenkins Docker CLI | 26.1.5+dfsg1 |
 | Jenkins Buildx | 0.13.1+ds1 |
-| CI Python (build 14) | 3.13.18 |
-| CI pytest (build 14) | 9.2.0 |
-| CI Flask (build 14) | 3.1.3 |
-| CI python-dotenv (build 14) | 1.2.4 |
+| CI Python (builds 14 and 19) | 3.13.18 |
+| CI pytest (builds 14 and 19) | 9.2.0 |
+| CI Flask (builds 14 and 19) | 3.1.3 |
+| CI python-dotenv (builds 14 and 19) | 1.2.4 |
 
 Dependency versions in the CI row are observed installed versions, not pinned requirements. Mutable image tags and unpinned packages can change later builds.
 
@@ -90,10 +90,10 @@ Jenkins uses the host Docker engine, not a nested daemon. The recorded startup c
 |---|---|---|
 | TEST_IMAGE | `python:3.13-slim` | Python 3.13 or 3.12 slim |
 | IMAGE_NAME | `ai-devops-platform` | Restricted local image name |
-| DOCKERFILE_PATH | `dockerfile` | Existing relative file resolving within workspace |
+| DOCKERFILE_PATH | `Dockerfile` | Existing relative file resolving within workspace |
 | APP_ENV | `development` | `development` or `testing` |
 
-The environment parameter affects the temporary test container, not the final image runtime defaults. The selected test image does not alter the application base image. The test does not assert the returned environment field. Python 3.12 and alternate Dockerfile selection have not been independently verified.
+The environment parameter affects the temporary test container, not the final image runtime defaults. The selected test image does not alter the application base image. The test does not assert the returned environment field. Python 3.12 and alternate Dockerfile selection have not been independently verified. Build #19 successfully used uppercase `Dockerfile`; the null-parameter fallback spelling and fresh-job initialization remain to be independently checked.
 
 ## 5. Read-only environment verification
 

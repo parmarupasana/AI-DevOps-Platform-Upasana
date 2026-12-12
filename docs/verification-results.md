@@ -1,10 +1,10 @@
 # Individual Verification Results — Upasana Parmar
 
-**Baseline:** 12 December 2026, M3 technical CI and prior documentation review. This record covers Upasana's repository only. See [environment profile](environment-profile.md) for configuration and [Jenkins guide](jenkins-cicd.md) for shared procedures. Observed results, historical reports, inferred classifications and pending checks are distinguished below.
+**Baseline:** 12–13 December 2026, M3 technical CI, documentation review and M3.10 runtime/shutdown evidence (updated; closure checks pending). This record covers Upasana's repository only. See [environment profile](environment-profile.md) for configuration and [Jenkins guide](jenkins-cicd.md) for shared procedures. Observed results, historical reports, inferred classifications and pending checks are distinguished below.
 
 ## 1. Evidence scope and status
 
-The available Upasana build consoles, earlier PowerShell outputs and individual M3 documentation establish the technical CI baseline. Common-documentation adoption, current Git status, final CI and Pull Request/merge are not established by these historical records. A successful image build alone does not prove runtime endpoint behavior.
+The available Upasana build consoles, earlier PowerShell outputs and individual M3 documentation establish the technical CI baseline. The M3.10.6 terminal output additionally establishes successful runtime endpoint checks, deliberate shutdown and a clean synchronized feature branch at `a54bc15`. Build #19 console, independent artifact traceability and current common-documentation fingerprints have now been verified. The Dockerfile fallback spelling, visual documentation review, final evidence commit and Pull Request/merge remain pending. A successful image build alone does not prove runtime endpoint behavior.
 
 ## 2. Historical M0–M2 baseline
 
@@ -21,7 +21,7 @@ M0 repository setup and M1 Flask, virtual environment, environment configuration
 
 - Branch: `feature/m3-jenkins-cicd`.
 - Technical revision: `586d455f0f6fb4764d8fc0c23938edc50c9ec174`.
-- The earlier technical verification reported a clean working tree synchronized with origin. This is not a claim about the current working tree after documentation changes.
+- The earlier technical verification reported a clean working tree synchronized with origin. The M3.10.6 terminal output separately confirms a clean synchronized working tree at `a54bc15ca24de4700deef9087db5793e028b186a`. The commit message and changed paths were subsequently supplied. The commit a54bc15 itself changes six documentation files; the cumulative comparison with 586d455 also includes filename standardization and the Jenkinsfile default change (Section 11).
 
 | Commit (short) | Recorded purpose |
 |---|---|
@@ -46,11 +46,12 @@ The table is a selected technical history, not a complete Git log. Source revisi
 | #11 | `586d455` | SUCCESS; default parameters; pytest 0.29s |
 | #12 | `586d455` | SUCCESS; alternative name `ai-devops-platform-demo`, APP_ENV `testing`, Python 3.13; pytest 0.23s |
 | #13 (inferred number) | `586d455` | Intentional FAILURE; invalid image name rejected, later stages skipped (earlier record) |
-| #14 | `586d455` | SUCCESS; restored defaults, final console inspected |
+| #14 | `586d455` | SUCCESS; restored defaults, technical baseline console inspected |
+| #19 | `a54bc15` | SUCCESS; all five stages passed, pytest 0.25s; uppercase Dockerfile; image and runtime verified |
 
 Build numbers are local to the job. The inferred numbers require corresponding build history or console confirmation. Earlier failed-run outcomes are retained from Upasana's prior implementation record; the corresponding raw failure consoles were not available for fresh inspection. Recovery was manual, not AI-driven or automated remediation.
 
-## 5. Final successful build #14 — verified
+## 5. Successful technical baseline build #14 — verified
 
 | Item | Observed value |
 |---|---|
@@ -99,11 +100,11 @@ The earlier image inspection reports the matching source revision and runtime de
 | `ai-devops-platform:m2.10` | `ca5d7ba13ab9` | 216 MB |
 | `ai-devops-platform:m2` | `148c73299fac` | 216 MB |
 
-All seven tags were recorded in earlier verification. Sizes may include shared layers. CI-7 previously returned HTTP 200 on both endpoints, with Docker health checks successful; its container `198e01f9f6ec` was subsequently stopped (exit 137, OOMKilled=false in earlier record). This does not establish graceful shutdown. The independent CI-14 runtime test remains pending. Jenkins replacement preserved the stopped `jenkins-pre-buildx` container and the named volume. The earlier backup record reports archive readability, not a demonstrated restore.
+All seven tags were recorded in earlier verification. Sizes may include shared layers. CI-7 previously returned HTTP 200 on both endpoints, with Docker health checks successful; its container `198e01f9f6ec` was subsequently stopped (exit 137, OOMKilled=false in earlier record). This does not establish graceful shutdown. CI-14 was not independently runtime-tested in the supplied evidence; the later CI-19 runtime test is recorded in Section 13. Jenkins replacement preserved the stopped `jenkins-pre-buildx` container and the named volume. The earlier backup record reports archive readability, not a demonstrated restore.
 
 ## 8. Common documentation integrity (M3.9.2–M3.9.5)
 
-The following fingerprints were calculated from the actual shared download files. They are reference values for Upasana's adoption, not proof that she has already copied them. Her earlier individual documentation review does not establish that the new common versions are installed.
+The following shared download fingerprints all matched Upasana’s local files in the M3.10 verification output. Her two original individual files also matched their reference fingerprints before subsequent edits.
 
 | Repository path | Bytes | Lines | SHA256 (download bytes) |
 |---|---:|---:|---|
@@ -116,23 +117,25 @@ The common files total 103,279 bytes and 2,691 lines. Compare local copies with 
 
 ## 9. Remaining verification checklist
 
-- [x] Final default CI build and earlier local regression passed.
-- [x] Final image ID, revision label and runtime defaults recorded.
-- [x] Seven application image tags recorded in earlier inventory.
-- [ ] Adopt four common documents and verify local fingerprints.
-- [ ] Copy and verify individual documents locally.
+- [x] Earlier technical baseline and final Build #19 default CI passed.
+- [x] Final image ID, revision label, container identity and runtime defaults verified.
+- [x] Four common-documentation fingerprints and two original individual fingerprints matched.
+- [x] CI-19 runtime smoke testing, deliberate stop and port release verified.
+- [x] Eight known image identities matched; ten application tags observed.
+- [x] Traceability recheck and shutdown JSON reports supplied and checked against console.
+- [x] Reviewed cumulative implementation diff: Dockerfile name and Jenkins parameter default changed; other listed technical paths unchanged.
+- [x] Committed whitespace check returned 0.
+- [ ] Inspect actual Jenkinsfile DOCKERFILE_PATH fallback; correct and retest if needed.
 - [ ] Review Markdown previews, Mermaid rendering, headings and local links.
-- [ ] Verify implementation files unchanged; run regression and inspect resources again.
-- [ ] Review current Git history; stage only six documentation files, check staged whitespace, commit and push as appropriate.
-- [ ] Run final CI on the new documentation revision and perform independent runtime smoke testing.
-- [ ] Complete Pull Request, merge and synchronization checks if not already done.
-- [ ] Confirm inferred failed-build numbers from corresponding consoles if available.
+- [ ] Verify, commit and push final individual evidence and environment profile.
+- [ ] Complete Pull Request, merge and synchronization checks.
+- [ ] Confirm inferred historical failed-build numbers if consoles are available.
 
 Additional limitations: fresh-job initialization, Python 3.12, alternative Dockerfile selection, another application, automatic webhook triggering, registry publishing and automated deployment have not been independently demonstrated. Integrated monitoring and AI analysis remain future work. Full backup restore is not established.
 
 ## 10. Evidence references and update policy
 
-Evidence used: Upasana's available 12 December 2026 controller startup and build consoles (#7, #9, #11, #12, #14), earlier individual Jenkins guide, architecture and project overview, prior implementation and documentation verification records. Historical details not freshly checked against raw output are qualified above. No screenshot or backup archive link is asserted. Preserve private evidence securely and never publish credentials or private logs.
+Evidence used: Upasana's available 12 December 2026 controller startup and build consoles (#7, #9, #11, #12, #14, #19), earlier individual Jenkins guide, architecture and project overview, prior implementation and documentation verification records. Historical details not freshly checked against raw output are qualified above. No screenshot or backup archive link is asserted. Preserve private evidence securely and never publish credentials or private logs.
 
 Append milestone-specific results, dates, commands and artifact revisions as work progresses. Preserve historical states and use the same structure in both repositories without mixing individual evidence.
 
@@ -141,3 +144,101 @@ Append milestone-specific results, dates, commands and artifact revisions as wor
 - [Project overview](project-overview.md)
 - [Jenkins guide](jenkins-cicd.md)
 - [Environment profile](environment-profile.md)
+
+## 11. Documentation publication and final source baseline (M3.10)
+
+| Check | Observed result |
+|---|---|
+| Feature branch | `feature/m3-jenkins-cicd` |
+| HEAD during runtime/shutdown verification | `a54bc15ca24de4700deef9087db5793e028b186a` |
+| Commit message | `docs(m3): document Jenkins CI/CD setup, architecture and verification` |
+| Working tree before final individual edits | Clean |
+| Local/remote-tracking branch divergence | 0 ahead / 0 behind |
+| Common documentation hashes | 4/4 matched; original individual hashes 2/2 matched |
+| Committed whitespace check | Exit code 0 |
+| Visual review, Mermaid rendering and final publication | Pending |
+
+The Git history after `586d455` contains `c31433d` (Jenkinsfile default update), `5c8609c` (intermediate Dockerfile edit), `c92062c` (rename) and `a54bc15` (six documentation files). The net comparison reports `R100 dockerfile Dockerfile` and a modified Jenkinsfile. The only net Jenkinsfile difference shown is `DOCKERFILE_PATH` defaultValue changing from lowercase `dockerfile` to uppercase `Dockerfile`. Both historical and current application Dockerfile blobs are `f76e984fe147b74ad941b3397e9ff2903ba2ca6c`. The remaining listed technical paths comparison returned 0. Therefore the cumulative diff is not documentation-only, although the final documentation commit itself is. Build #19 successfully used uppercase `Dockerfile`. The null-parameter fallback spelling has not been independently inspected; a successful default-parameter build does not prove fresh-job initialization. The two outdated current filename entries in the individual environment profile were corrected locally. Final individual edits are not yet committed.
+
+## 12. Final CI — Build #19 and artifact traceability
+
+| Property | Observed value |
+|---|---|
+| Job | `ai-devops-platform-ci` |
+| Trigger console | Started by user unknown or anonymous |
+| Checkout revision | `a54bc15ca24de4700deef9087db5793e028b186a` |
+| TEST_IMAGE | `python:3.13-slim` |
+| IMAGE_NAME | `ai-devops-platform` |
+| DOCKERFILE_PATH | `Dockerfile` |
+| APP_ENV (test) | `development` |
+| Checkout | Passed |
+| Validate Configuration | Passed |
+| Verify Environment | Passed; Git 2.47.3, Docker CLI 26.1.5+dfsg1, Engine 28.3.3, Buildx 0.13.1+ds1 |
+| Automated Tests | 1 passed in 0.25s; exit code 0 |
+| Test container | `66aa31b06be27d9f42fa1f60c88eefa29b7e12d8d0013a9e26a440dc01f065ca` |
+| Test cleanup | Removal command executed; later ancestor-filter counts 0/0 |
+| Build Docker Image | Passed; Buildx --load, OCI revision label, cached application layers |
+| Final result | `Finished: SUCCESS` |
+| Application image tag | `ai-devops-platform:ci-19` |
+| Full image ID | `sha256:4592930c950c0170ed2d1e63cff9b00ccdb98840ceeac6bc6d990cb52589da7c` |
+| Original runtime ImageIDMatch / RevisionMatch | False / False |
+| Subsequent traceability comparisons | All six True |
+
+The original comparison failures were retained; the original expected assignments are not available. On 13 December 2026 at 01:02:17 IST, the separate traceability recheck recorded matching local image ID, container image ID, image revision, container revision, local HEAD and remote-tracking revision. The uploaded recheck JSON and shutdown JSON match the independently supplied Build #19 console identifiers. This resolves artifact traceability without rewriting historical evidence. The later evidence-only commit will not change the revision actually tested by Jenkins. Review job authentication; the console does not identify the initiator. The test ran afresh even though the application image layers were cached.
+
+## 13. Final application runtime verification (M3.10.5)
+
+Source: Upasana's terminal output displaying the saved `M3.10.5_Runtime_Verification_Upasana.json`, runtime package inspection and container inspection. The standalone JSON and browser screenshots were not independently supplied in this update.
+
+| Check | Observed result |
+|---|---|
+| Container | `ai-devops-platform-ci-19` |
+| Full container ID | `22ce663fad3fcac90e26ad21fad932c80c5f6b6106d96f4e9febe8fc237d6861` |
+| Host binding | `127.0.0.1:5000` to `5000/tcp` |
+| Root HTTP response | 200; `AI DevOps Platform is running` |
+| Health HTTP response | 200; status `healthy`, environment `development` |
+| Docker health | healthy |
+| Failing streak / latest check exit code | 0 / 0 |
+| Repeated checks | 5/5 |
+| Python runtime and image metadata | 3.13.18 |
+| Flask / pytest / python-dotenv | 3.1.3 / 9.2.0 / 1.2.4 |
+| APP_ENV / APP_PORT | development / 5000 |
+| Health-check endpoint / request timeout | `http://localhost:5000/health` / 3 seconds |
+| Health-check startup grace period | 5 seconds |
+
+The application was healthy immediately before shutdown, with restart count 0. This is a functional smoke test, not a load test or proof of long-term reliability. The original saved report retains two false traceability flags; the separate recheck and independent console comparison in Section 12 resolve them. Successful HTTP tests alone would not establish traceability.
+
+## 14. Controlled shutdown, resource preservation and closure status (M3.10.6–M3.10.7)
+
+| Check | Observed result |
+|---|---|
+| Docker stop command exit code | 0 |
+| Container running / status after stop | False / exited |
+| Container process exit code | 137 |
+| OOMKilled / error | False / empty |
+| Container and image identities preserved | True / True |
+| Started at (UTC) | 2026-12-12T19:07:45.026408175Z |
+| Finished at (UTC) | 2026-12-12T19:17:15.509632449Z |
+| Observed runtime | Approximately 9 minutes 30.48 seconds |
+| Historical HTTP logs | Accessible; HTTP 200 entries |
+| Jenkins controller | `98d94d9ec4bb`, running, host port 8081 |
+| Previous controller | `7f1dfa51e9c0`, stopped |
+| Jenkins storage and socket | `jenkins_home` and `/var/run/docker.sock` mounted read/write |
+| Python 3.13 / 3.12 ancestor-filter counts | 0 / 0 |
+| Port 5000 listeners after stop | 0 |
+| Current complete application image inventory | 10 observed; 8/8 known identities checked |
+| Shutdown JSON report | Saved, uploaded, parsed and cross-checked |
+
+Exit 137 indicates SIGKILL termination, possibly after Docker's stop timeout; exact cause is not established. The stop command succeeded and no OOM kill was reported. This is not a graceful process exit. Keep the stopped container and all historical artifacts; do not start both Jenkins controllers simultaneously.
+
+Historical application containers `198e01f9f6ec` (CI-7), `3d15b2f18299` (M2.10) and `d6fe2876f1d3` (M2) remain listed as stopped. The current inventory contains the seven historical tags in Section 7 plus three additional tags:
+
+| Additional image tag | Short image ID | Reported size |
+|---|---|---|
+| `ai-devops-platform:ci-16` | `69693346cdd1` | 217 MB |
+| `ai-devops-platform:ci-18` | `62aeacf2a28c` | 217 MB |
+| `ai-devops-platform:ci-19` | `4592930c950c` | 217 MB |
+
+The eight-image automated identity check covered the seven historical tags and CI-19; CI-16 and CI-18 were separately observed in the inventory. Do not describe this as ten automated identity comparisons. Preserve all ten tags. The uploaded shutdown report confirms the same container and revision as the traceability report and console, port release, Jenkins running, clean Git state and zero containers matching both Python ancestor filters.
+
+Before publication: inspect the Jenkinsfile fallback spelling, review Markdown and Mermaid rendering, and verify the final individual document diff. Preserve the original runtime report and the uploaded traceability and shutdown reports outside Git. If the fallback requires a technical edit, validate the corrected revision with a new build and update the evidence accordingly. Record the actual final evidence commit and Pull Request/merge results only after they occur. M4–M9 remain planned. No automated CD or AI recovery is claimed.
