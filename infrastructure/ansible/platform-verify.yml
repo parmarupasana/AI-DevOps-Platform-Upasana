@@ -1,0 +1,8 @@
+---
+- name: Verify AI DevOps Platform deployment
+  hosts: local_platform
+  gather_facts: true
+  become: false
+
+  roles:
+    - platform_verify
