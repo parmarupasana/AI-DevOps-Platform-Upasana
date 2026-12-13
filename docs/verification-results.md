@@ -700,3 +700,98 @@ Evidence: `infrastructure/evidence/m4-deployment-cancellation.json`.
 The evidence is excluded from Git. All eight planned unified deployment
 execution scenarios have now been verified locally. This does not
 represent exhaustive testing of all possible failure conditions.
+
+## 26. M4 GitHub integration and final post-merge verification
+
+Verification date: 13 December 2026.
+
+### Repository integration
+
+| Property | Verified result |
+|---|---|
+| Pull Request | #5 |
+| Pull Request status | Merged |
+| Merge method | Squash and merge |
+| Original M4 baseline | cf9877f |
+| Feature branch final commit | 7a78248 |
+| Main integration commit | b9b7509 |
+| Original feature commits | 6 |
+| Changed files | 31 |
+| New files | 23 |
+| Modified files | 8 |
+| Insertions | 2456 |
+| Deletions | 58 |
+| Tracked infrastructure files | 21 |
+| Source comparison exit code | 0 |
+| Feature and main Git trees identical | True |
+
+Verified Git tree:
+
+`ac5244ceed512d1f1a1f169c20e72723c0fb9092`
+
+The squash merge preserved all tracked repository contents.
+The original six commits remain available on the feature branch.
+
+### Post-merge regression verification
+
+| Verification | Result |
+|---|---|
+| Terraform initialization | Passed |
+| Terraform validation | Passed |
+| Initial Terraform plan exit code | 0 |
+| Infrastructure changes | None |
+| Terraform apply | Skipped |
+| Exported Ansible variables | 14 |
+| Ansible successful tasks | 38 |
+| Ansible changed tasks | 0 |
+| Ansible failed tasks | 0 |
+| Ansible unreachable hosts | 0 |
+| Ansible execution exit code | 0 |
+| Final Terraform plan exit code | 0 |
+| Unified deployment exit code | 0 |
+| Container identity preserved | True |
+| Network identity preserved | True |
+| Image identity preserved | True |
+| Configuration checksum preserved | True |
+| Configuration modification time preserved | True |
+| Merged source identical | True |
+| Application environment | development |
+| Docker health | healthy |
+| HTTP health | healthy |
+| Regression test | 1 passed in 0.54s |
+| Working tree | Clean |
+
+### Deployment logging
+
+PowerShell transcript-based logging was successfully verified.
+
+Direct merging of native error streams into a PowerShell output
+pipeline previously interrupted execution because of a non-blocking
+Ansible cryptography deprecation warning.
+
+The deployment implementation was not modified. Using
+Start-Transcript and Stop-Transcript allowed successful execution.
+
+The separate Ansible execution log is retained because the
+PowerShell transcript may not capture all native command output.
+
+### Evidence files
+
+- `infrastructure/evidence/m4-post-merge-deployment.log`
+- `infrastructure/evidence/m4-post-merge-verification.json`
+- `infrastructure/evidence/m4-post-merge-ansible.log`
+
+All evidence files are excluded from Git.
+
+### Final individual milestone status
+
+Upasana Parmar successfully completed the M4 technical implementation,
+controlled failure and recovery experiments, infrastructure
+reproducibility, repository integration and post-merge regression
+verification on 13 December 2026.
+
+The implementation is ready to serve as the individual baseline
+for M5 Kubernetes Orchestration.
+
+Cross-member consistency verification and common M4 guidebook
+finalization are tracked separately.
