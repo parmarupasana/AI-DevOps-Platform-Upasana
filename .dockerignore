@@ -1,9 +1,12 @@
 venv/
+.venv/
 .env
 .git/
 .github/
-_pycache_/
+__pycache__/
+**/__pycache__/
 .pytest_cache/
+**/.pytest_cache/
 *.pyc
 *.pyo
 *.pyd
