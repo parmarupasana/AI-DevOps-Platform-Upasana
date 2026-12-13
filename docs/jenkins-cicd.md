@@ -143,7 +143,9 @@ In Jenkins, create a Pipeline job named `ai-devops-platform-ci`. Under Pipeline 
 
 ## 7. Final Jenkinsfile
 
-The complete listing below is the uploaded Laxmi Jenkinsfile, with line endings normalized. Both implementations use the same pipeline logic. The other verified variant uses lowercase `dockerfile` instead of `Dockerfile` in exactly two places: the `DOCKERFILE_PATH` parameter default and its environment fallback. Select the case of your tracked root application file before using the example. Do not rename a working file or replace a verified Jenkinsfile during documentation work.
+The complete listing below represents the shared M3 Jenkins pipeline logic, with line endings normalized. Earlier implementations used different application Dockerfile naming conventions. Upasana's repository now uses uppercase `Dockerfile` for both the `DOCKERFILE_PATH` parameter default and its environment fallback, with the fallback correction verified through the normal-parameter CI-20 regression.
+
+Always use the exact case of the tracked root application Dockerfile in the respective repository. Linux paths are case-sensitive. Consult the individual environment profile and verification results for repository-specific configuration and tested revisions. Do not rename a working file or replace a verified Jenkinsfile during documentation work.
 
 ```groovy
 pipeline {
@@ -396,7 +398,9 @@ Compare the revision label with the checked-out Git commit, not blindly with a n
 
 ### Optional runtime smoke test (M3.10)
 
-Both members verified earlier M3.6 images at the HTTP endpoints. Independent runtime smoke tests of their final M3.8 images remain pending. Use the actual successful tag from the preceding step. Check port 5000 and container name availability first; if either is occupied, stop and resolve the conflict without deleting unrelated resources.
+Both members verified earlier M3.6 images at the HTTP endpoints. Subsequent runtime verification is recorded separately in each repository's individual verification results. Upasana successfully completed runtime smoke testing of CI-19 and CI-20, including endpoint responses, Docker health, image revision traceability, repeated health checks and controlled container shutdown.
+
+Use the actual successful image tag from the preceding step. Check port 5000 and container name availability first; if either is occupied, stop and resolve the conflict without deleting unrelated resources. A successful image build alone does not establish runtime application behavior.
 
 ```powershell
 $SmokeContainer = 'ai-devops-platform-m3-smoke'
@@ -447,6 +451,10 @@ Restrict Jenkins access, maintain authentication, keep secrets out of logs and G
 
 ## 14. Milestone status
 
-M3.1–M3.8 establish the technical CI foundation. Both members have successful final default-parameter builds; consult individual evidence for the exact scope of verified experiments. M3.9 documentation is in progress; M3.10 final verification and Pull Request remain pending. The current implementation is a CI foundation, not automated production CD or AI-powered remediation.
+M3.1–M3.8 establish the technical CI foundation, including automated testing, configuration validation and Docker image generation. Both members have successful default-parameter builds; consult their individual verification records for the exact scope of verified experiments.
+
+For Upasana's repository, M3.9 documentation has been published, M3.10 technical and runtime verification has been recorded, and Pull Request #4 was created on 13 December 2026. The pull request remains open and unmerged pending final review and approval.
+
+Documentation consistency checks, Markdown and Mermaid rendering review, fresh-job initialization verification and final merge approval remain outstanding. The current implementation is a CI foundation, not automated production CD or AI-powered remediation.
 
 Related documentation: [README](../README.md), [architecture](architecture.md), [project overview](project-overview.md), [environment profile](environment-profile.md), [verification results](verification-results.md).

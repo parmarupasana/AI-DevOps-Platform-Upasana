@@ -4,7 +4,7 @@
 
 ## 1. Evidence scope and status
 
-The available Upasana build consoles, earlier PowerShell outputs and individual M3 documentation establish the technical CI baseline. The M3.10.6 terminal output additionally establishes successful runtime endpoint checks, deliberate shutdown and a clean synchronized feature branch at `a54bc15`. Build #19 console, independent artifact traceability and current common-documentation fingerprints have now been verified. The fallback spelling was corrected in `71121ee`; Build #20 and its runtime/shutdown regression are verified (Section 15). Visual documentation review, final addendum publication and Pull Request/merge remain pending. A successful image build alone does not prove runtime endpoint behavior.
+The available Upasana build consoles, earlier PowerShell outputs and individual M3 documentation establish the technical CI baseline. The M3.10.6 terminal output additionally establishes successful runtime endpoint checks, deliberate shutdown and a clean synchronized feature branch at `a54bc15`. Build #19 console, independent artifact traceability and current common-documentation fingerprints have now been verified. The fallback spelling was corrected in `71121ee`; Build #20 and its runtime/shutdown regression are verified (Section 15). The final CI-20 addendum and refreshed environment profile were published in commit `ed50e0e`. Pull Request #4 was created on 13 December 2026 and remains open without merging into main. Visual documentation review and final merge approval remain pending. A successful image build alone does not prove runtime endpoint behavior.
 
 ## 2. Historical M0–M2 baseline
 
@@ -131,8 +131,11 @@ The common files total 103,279 bytes and 2,691 lines. Compare local copies with 
 - [ ] Directly exercise null-parameter fallback/fresh-job initialization (not demonstrated by Build #20).
 - [ ] Review Markdown previews, Mermaid rendering, headings and local links.
 - [x] Publish initial individual evidence and environment profile (`f113cc4`).
-- [ ] Review, commit and push final CI-20 addendum and refreshed environment profile.
-- [ ] Complete Pull Request, merge and synchronization checks.
+- [x] Commit and push final CI-20 addendum and refreshed environment profile (`ed50e0e`).
+- [x] Create Pull Request #4 from `feature/m3-jenkins-cicd` to `main`.
+- [x] Verify PR compatibility and post-PR feature branch synchronization.
+- [ ] Obtain final approval and merge Pull Request #4 into `main`.
+- [ ] Synchronize local `main` after the approved merge.
 - [ ] Confirm inferred historical failed-build numbers if consoles are available.
 
 Additional limitations: fresh-job initialization, Python 3.12, alternative Dockerfile selection, another application, automatic webhook triggering, registry publishing and automated deployment have not been independently demonstrated. Integrated monitoring and AI analysis remain future work. Full backup restore is not established.
@@ -316,4 +319,104 @@ All eleven expected tags passed explicit short image ID comparisons after shutdo
 
 ### 15.4. Evidence and remaining closure
 
-Sources: Build #20 console, CI-20 PowerShell regression output, `M3.10_Final_CI20_Runtime_Upasana.json` and `M3.10_Final_CI20_Shutdown_Upasana.json`. Preserve these outside Git along with the historical CI-19 evidence. The exact temporary test-container ID can be checked separately if desired; the console cleanup command and zero ancestor-filter counts support cleanup. The final evidence commit is not yet made; its revision will differ from the historical tested revision. No new build is needed solely for an evidence-only commit. Markdown/Mermaid rendering and local-link review, Pull Request creation, merge and main synchronization remain pending. Fresh-job initialization and direct null-parameter execution remain untested. No automated deployment or AI remediation is claimed.
+Sources: Build #20 console, CI-20 PowerShell regression output, `M3.10_Final_CI20_Runtime_Upasana.json` and `M3.10_Final_CI20_Shutdown_Upasana.json`. Preserve these outside Git along with the historical CI-19 evidence. The exact temporary test-container ID can be checked separately if desired; the console cleanup command and zero ancestor-filter counts support cleanup. The final CI-20 evidence was committed and pushed in ed50e0e. This documentation-only revision differs from the historical tested technical revision 71121ee. No new build is needed solely for an evidence-only commit. Pull Request #4 has been created and verified as open and unmerged. Markdown/Mermaid rendering, local-link review, final merge approval and main synchronization remain pending. Fresh-job initialization and direct null-parameter execution remain untested. No automated deployment or AI remediation is claimed.
+
+## 16. Pull Request creation and post-PR verification
+
+On 13 December 2026 (IST), Pull Request #4 was successfully created for Upasana's M3 implementation. The pull request remains open for review, and integration into `main` is intentionally deferred.
+
+| Verification item | Observed result |
+|---|---|
+| Repository | `parmarupasana/AI-DevOps-Platform-Upasana` |
+| Pull Request | [#4](https://github.com/parmarupasana/AI-DevOps-Platform-Upasana/pull/4) |
+| Base branch | `main` |
+| Source branch | `feature/m3-jenkins-cicd` |
+| PR status | Open, unmerged |
+| Commits at PR creation | 16 |
+| Changed files at PR creation | 10 |
+| Insertions | 2743 |
+| Deletions | 383 |
+| GitHub merge compatibility | Able to merge; no conflicts reported |
+| Tested technical revision | `71121ee` |
+| Evidence revision at PR creation | `ed50e0e` |
+| Final recorded Jenkins build | #20 — SUCCESS |
+| Local regression test | 1 passed in 0.80s |
+| GitHub integrated checks | 0 reported |
+| Feature branch ahead of main | 16 commits |
+| Feature branch behind main | 0 commits |
+| Local/remote feature branch divergence | 0 ahead / 0 behind |
+| Git working tree after PR creation | Clean |
+
+### 16.1. Post-PR verification command
+
+```powershell
+git fetch origin; git status; git rev-list --left-right --count origin/main...origin/feature/m3-jenkins-cicd; git rev-list --left-right --count origin/feature/m3-jenkins-cicd...HEAD; git log -1 --oneline
+```
+
+The post-PR terminal output confirmed a clean working tree, synchronized feature branch and 16 additional commits relative to `origin/main`.
+
+The absence of integrated GitHub checks does not invalidate the independently recorded Jenkins CI-20 result. It does not establish automatic Jenkins-to-GitHub status reporting.
+
+### 16.2. Remaining closure tasks
+
+- [x] Complete technical CI implementation.
+- [x] Complete CI-20 regression and runtime verification.
+- [x] Publish individual verification evidence.
+- [x] Create and verify Pull Request #4.
+- [x] Verify post-PR Git synchronization.
+- [ ] Complete documentation consistency review.
+- [ ] Verify Markdown rendering, Mermaid diagrams and local links.
+- [ ] Verify fresh-job initialization and direct null-parameter fallback execution.
+- [ ] Review Jenkins authentication and build authorization.
+- [ ] Obtain final merge approval.
+- [ ] Merge Pull Request #4 into `main`.
+- [ ] Synchronize local `main` after merging.
+
+The commit counts and file statistics above represent the historical state at PR creation. Subsequent documentation corrections may change these values. M3 integration into `main` must not be reported as completed until the merge is actually performed and verified.
+
+## 17. Post-PR documentation consistency and regression verification
+
+On 13 December 2026 (IST), documentation consistency corrections were prepared on the `feature/m3-jenkins-cicd` branch while Pull Request #4 remained open and unmerged.
+
+### 17.1. Documentation corrections
+
+- Updated the individual verification record to reflect the publication of CI-20 evidence and creation of Pull Request #4.
+- Updated the Jenkins guide to reflect uppercase Dockerfile naming, CI-19 and CI-20 runtime verification, and current milestone status.
+- Preserved the original Jenkins security and reliability guidance.
+- Preserved historical verification results and previously recorded documentation fingerprints.
+- No technical implementation files were modified.
+
+### 17.2. Documentation verification results
+
+| Verification item | Observed result |
+|---|---|
+| Markdown files inspected | 6 |
+| Code fence markers | 228 before this evidence section |
+| Code fence count checks | All six files returned even counts |
+| Mermaid diagrams identified | 3 |
+| GitHub Mermaid rendering | 3/3 successfully rendered |
+| Detected relative file destinations | 53 |
+| Missing relative file destinations | 0 |
+| Detected heading anchors | 1 |
+| Heading anchor static inspection | Passed |
+| Git whitespace validation | Passed |
+| Modified files | `docs/jenkins-cicd.md`, `docs/verification-results.md` |
+| Technical implementation changes | None |
+| Local Python | 3.13.1 |
+| Local pytest | 9.1.1 |
+| Local regression result | 1 passed in 0.66s |
+| Pull Request status | Open, unmerged |
+
+The initial code fence counting command produced incorrect results because of PowerShell backtick interpretation. The corrected PowerShell-safe command returned even fence counts for all six Markdown files.
+
+All three architecture diagrams were visually verified using GitHub's Markdown preview. Relative file destinations and the detected heading anchor were checked, but exhaustive visual inspection of every Markdown section and interactive link navigation have not been independently established.
+
+### 17.3. Scope and historical integrity
+
+The historical SHA256 fingerprints recorded during M3.9 remain valid for their original document versions. Subsequent documentation corrections intentionally change the Jenkins guide and individual verification record.
+
+README.md, architecture.md and project-overview.md retained their original common-documentation fingerprints during this verification.
+
+The documentation-only corrections do not change the technical revision tested by Jenkins Build #20 (`71121ee`).
+
+Fresh-job initialization, direct null-parameter execution, Jenkins authentication review and final merge approval remain outstanding. Pull Request #4 must remain open until integration into main is explicitly approved.
