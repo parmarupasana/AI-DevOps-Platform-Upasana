@@ -10,7 +10,7 @@ AI-assisted troubleshooting** into a single platform.
 
 ------------------------------------------------------------------------
 
-**Shared documentation:** This README is maintained identically in both group repositories. Use [environment profile](docs/environment-profile.md) for local settings and [verification results](docs/verification-results.md) for individual evidence. These two files are introduced in M3.9.6. The tracked source files in each repository are authoritative.
+**Shared documentation:** This README is maintained identically in both group repositories. Use [environment profile](docs/environment-profile.md) for local settings and [verification results](docs/verification-results.md) for individual evidence. The five common files are this README, the architecture, project overview, Jenkins CI/CD guide and infrastructure automation guide. Individual verification and milestone closure are recorded separately. The tracked source files in each repository are authoritative.
 
 ## 1. Project Overview
 
@@ -274,7 +274,7 @@ Git:        main synchronized and clean
 
 ## Milestone 3 --- Jenkins CI/CD
 
-**Status: Technical implementation verified; documentation and final Pull Request in progress.**
+**Status: Completed.**
 
 - Containerized Jenkins with Docker CLI and Buildx, persistent `jenkins_home` volume and host Docker socket access.
 - GitHub Pipeline job using the version-controlled `Jenkinsfile`.
@@ -285,6 +285,17 @@ Git:        main synchronized and clean
 Both implementations have successful default-parameter builds with all five stages passing and one passing health test. Actual build numbers, revision labels and timings belong in [verification results](docs/verification-results.md).
 
 See [Jenkins CI/CD guide](docs/jenkins-cicd.md) for setup, commands, final Pipeline code and experimental evidence.
+
+## Milestone 4 --- Infrastructure Automation
+
+**Status: Reference implementation available; individual verification and closure tracked separately.**
+
+- Terraform provisions a dedicated Docker bridge network and application container using an existing local CI image.
+- Ansible runs under Ubuntu WSL2, generates a private operational manifest and verifies the live Docker resources and HTTP endpoints.
+- PowerShell and Bash integrate Terraform outputs with Ansible and provide an operator-initiated deployment workflow.
+- Reviewed plans and operator approval govern infrastructure changes. Controlled outage, configuration drift, infrastructure drift and reproducibility experiments form the recovery verification procedure.
+
+See [Infrastructure automation guide](docs/infrastructure-automation.md) for setup, verification, recovery and limitations. Actual results are recorded separately for each member.
 
 ------------------------------------------------------------------------
 
@@ -355,7 +366,7 @@ workload rather than the platform's permanent limitation:
 The platform-level pipeline should be reusable across different
 supported application workloads.
 
-> **Note:** The diagram above describes the target architecture. M1, M2 and the M3 CI foundation have been implemented; registry publishing, automated deployment, Kubernetes, integrated monitoring and AI analysis remain future work.
+> **Note:** The diagram above describes the target architecture. M1–M4 form the reference implementation, including operator-initiated local infrastructure automation. Registry publishing, Jenkins-triggered deployment, Kubernetes, integrated monitoring and AI analysis remain future work.
 
 ## Implemented M3 CI architecture
 
@@ -370,6 +381,21 @@ GitHub source + build parameters
 ```
 
 Invalid configuration or failed tests stop subsequent stages. The test container is cleaned up on normal completion or test failure. Jenkins records the result and console logs. See [architecture](docs/architecture.md) for the component design.
+
+## Implemented M4 infrastructure architecture
+
+```text
+Existing local Jenkins CI image + local Terraform variables
+    -> deploy-platform.ps1 (operator initiated)
+    -> Terraform init, validate, plan and approved apply when needed
+    -> Dedicated Docker network and application container
+    -> export-ansible-vars.ps1 (14 variables from 13 Terraform outputs)
+    -> run-ansible.sh (Ubuntu WSL2)
+    -> Ansible environment_setup and platform_verify roles
+    -> Final Terraform consistency and HTTP health checks
+```
+
+Terraform owns the container and network; Ansible owns the operational manifest and verifies the deployed infrastructure. The manifest does not change Flask runtime configuration. Jenkins is not invoked by this deployment workflow.
 
 ------------------------------------------------------------------------
 
@@ -399,7 +425,7 @@ The project will progressively use the following technologies.
   Docker                             Standardized application
                                      containerization
 
-  Jenkins                            Implemented CI foundation; CD planned
+  Jenkins                            Implemented CI; M4 reuses local images
 
   Kubernetes                         Container orchestration
 
@@ -412,11 +438,13 @@ The project will progressively use the following technologies.
                                      analysis, and intelligent
                                      recommendations
 
-  Ansible                            Configuration/deployment
-                                     automation where required
+  Ansible                            M4 operational configuration and
+                                     platform verification
 
-  Terraform                          Infrastructure provisioning where
-                                     required
+  Terraform                          M4 local infrastructure provisioning
+
+  PowerShell / Bash / Ubuntu WSL2     M4 deployment orchestration and
+                                     Linux control environment
   ---------------------------------------------------------------------
 
 Technologies will be introduced gradually according to the project
@@ -445,11 +473,17 @@ project-root/
 │   ├── architecture.md
 │   ├── project-overview.md
 │   ├── jenkins-cicd.md
+│   ├── infrastructure-automation.md
 │   ├── environment-profile.md
 │   └── verification-results.md
 │
 ├── jenkins/
 │   └── Dockerfile
+│
+├── infrastructure/
+│   ├── terraform/ (HCL, example variables, provider lock)
+│   ├── ansible/ (inventory, configuration, playbooks, roles)
+│   └── scripts/ (PowerShell and Bash automation)
 │
 ├── Jenkinsfile
 ├── .dockerignore
@@ -493,7 +527,11 @@ introduced as the project grows.
 
 #### `docs/`
 
-Contains project documentation and architecture information, including the [Jenkins guide](docs/jenkins-cicd.md), [project overview](docs/project-overview.md), [architecture](docs/architecture.md), [environment profile](docs/environment-profile.md) and [verification results](docs/verification-results.md). The last two files contain individual records; all other documentation is shared.
+Contains project documentation and architecture information, including the [Jenkins guide](docs/jenkins-cicd.md), [project overview](docs/project-overview.md), [architecture](docs/architecture.md), [environment profile](docs/environment-profile.md) and [verification results](docs/verification-results.md). The last two files contain individual records; the [infrastructure automation guide](docs/infrastructure-automation.md) and other common documents are shared.
+
+#### `infrastructure/`
+
+Contains Terraform definitions, Ansible roles and integration scripts. Local `terraform.tfvars`, state, plans, provider cache and generated evidence are Git ignored. The provider lock and example variables are tracked.
 
 #### `.env.example`
 
@@ -548,6 +586,8 @@ files, editor configuration, and log files.
 The platform will be developed and validated **locally first**.
 
 M3 uses Jenkins in a Linux container on Docker Desktop, with web access at the host port recorded in the environment profile, persistent storage and access to the host Docker Engine. The active environment runs Jenkins as root with the Docker socket mounted; restrict access to trusted users in this academic lab.
+
+M4 uses the same local Docker engine through Windows PowerShell and Ubuntu WSL2. Its default endpoint is `http://127.0.0.1:5001` (container port 5000), separate from previous milestone containers.
 
 The local environment is the primary development and testing environment
 and may progressively include:
@@ -634,12 +674,12 @@ For the M1–M3 development environment, install:
 
 For M3, build the custom Jenkins image from `jenkins/Dockerfile` and follow the [Jenkins setup guide](docs/jenkins-cicd.md). Docker Desktop must use Linux containers; Java is included in the Jenkins base image.
 
+For M4, install Terraform (`>= 1.6.0, < 2.0.0`), use the locked Docker provider 3.6.2, and configure Ubuntu WSL2 with Docker Desktop integration, a normal Linux user, Python 3 and isolated Ansible installation (reference: ansible-core 2.20.12). A verified local CI image is required. See the [M4 prerequisites](docs/infrastructure-automation.md) for the full setup and offline provider option.
+
 Later milestones will introduce additional tools such as:
 -   Kubernetes
 -   Prometheus
 -   Grafana
--   Terraform
--   Ansible
 
 ------------------------------------------------------------------------
 
@@ -1111,6 +1151,43 @@ git rev-parse HEAD
 
 Compare the image revision with the commit checked out by Jenkins (which should match local HEAD when building the same revision). Full setup and usage are in [the Jenkins guide](docs/jenkins-cicd.md).
 
+## Local infrastructure automation (M4)
+
+From the repository root in Windows PowerShell, create the local variables file only if it does not already exist:
+
+```powershell
+if (-not (Test-Path infrastructure/terraform/terraform.tfvars)) {
+    Copy-Item infrastructure/terraform/terraform.tfvars.example infrastructure/terraform/terraform.tfvars
+}
+code infrastructure/terraform/terraform.tfvars
+```
+
+Set the Docker endpoint and the verified local image tag; review the remaining defaults. Do not commit this file. Configure Ubuntu WSL2 and Ansible as described in the [M4 guide](docs/infrastructure-automation.md). If provider downloads are unavailable, initialize using the verified local provider mirror and matching lock file before running the script.
+
+```powershell
+& ".\infrastructure\scripts\deploy-platform.ps1" -WslDistribution Ubuntu -PlanOnly
+```
+
+Review the plan. Plan-only mode skips apply, but provider refresh can have side effects; do not treat it as an unconditional read-only guarantee. To deploy:
+
+```powershell
+& ".\infrastructure\scripts\deploy-platform.ps1" -WslDistribution Ubuntu
+"Deployment exit code: $LASTEXITCODE"
+```
+
+Replace `Ubuntu` with the configured WSL distribution if needed. Review all proposed resource changes and type `APPLY` only if they are intended. A no-change plan skips apply. The script exports the current identities, runs Ansible and verifies final consistency and HTTP health.
+
+```powershell
+terraform "-chdir=infrastructure/terraform" state list
+terraform "-chdir=infrastructure/terraform" plan -detailed-exitcode
+"Terraform plan exit code: $LASTEXITCODE"
+Invoke-RestMethod http://127.0.0.1:5001/health
+Get-Content infrastructure/evidence/m4-ansible-automation.log -Tail 5
+python -m pytest -q
+```
+
+Use the configured host port if different from 5001. Expected steady-state results: Terraform plan exit code 0, Ansible `ok=38 changed=0 failed=0`, healthy HTTP response with the configured environment and a passing regression test. For controlled recovery experiments, consult the dedicated guide; do not run unrestricted destruction or Docker pruning.
+
 # 18. Automated Testing
 
 The project uses `pytest` for automated testing.
@@ -1245,6 +1322,14 @@ venv/
 __pycache__/
 .pytest_cache/
 *.pyc
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+tfplan
+infrastructure/evidence/
 ```
 
 The following should be committed:
@@ -1257,6 +1342,9 @@ Dockerfile (or dockerfile, as tracked)
 app/
 tests/
 docs/
+infrastructure/terraform/ (HCL, .terraform.lock.hcl, terraform.tfvars.example)
+infrastructure/ansible/ (common configuration and roles)
+infrastructure/scripts/
 config/
 .env.example
 .gitignore
@@ -1506,7 +1594,7 @@ Completed work:
 
 ## M3 --- Jenkins CI/CD
 
-**Status: Technical implementation verified; documentation and final Pull Request in progress.**
+**Status: Completed.**
 
 Completed technical work:
 
@@ -1516,19 +1604,21 @@ Completed technical work:
 - Intentional test failure and recovery verification.
 - Controlled parameters, validation, alternative builds and invalid-input rejection.
 
-Remaining: documentation review, final verification and Pull Request/merge workflow. The current CI implementation produces local Docker images; automated deployment and registry publishing are not implemented. See [M3 guide](docs/jenkins-cicd.md).
+The CI implementation produces local Docker images reused by M4. Registry publishing and Jenkins-triggered deployment remain future work. See [M3 guide](docs/jenkins-cicd.md) and individual closure records.
 
 ------------------------------------------------------------------------
 
 ## M4 --- Infrastructure Automation
 
-Planned work:
+**Status: Reference implementation available; individual verification and closure tracked separately.**
 
--   Infrastructure definition
--   Terraform configuration
--   Ansible configuration where appropriate
--   Automated environment setup
--   Separation of application configuration from platform infrastructure
+- Dedicated Terraform-managed local Docker network and container.
+- Configurable image, environment, host port and restart policy.
+- Ansible operational configuration and live verification under WSL2.
+- Dynamic Terraform output export and unified operator-approved deployment.
+- Verification procedures for idempotency, outage recovery, drift reconciliation and controlled teardown/recreation.
+
+See [M4 guide](docs/infrastructure-automation.md) and individual verification records.
 
 ------------------------------------------------------------------------
 
@@ -1739,9 +1829,25 @@ HTTP 200
 | Invalid image name | Configuration validation fails; later stages skipped |
 | Restored default parameters | Successful build with revision label |
 
-Both members have supplied successful final default-parameter builds and local pytest results. The individual [verification results](docs/verification-results.md) record build numbers, observed outcomes, image IDs, source revisions and any inferred experiment classifications. The latest CI images still require independent runtime smoke tests. The earlier M2 state above is historical, not a claim that the application container is currently running.
+Both members have supplied successful final default-parameter builds and local pytest results. The individual [verification results](docs/verification-results.md) record build numbers, observed outcomes, image IDs, source revisions and any inferred experiment classifications. M4 includes runtime smoke tests and identity verification of the selected local CI artifact; consult the individual records for results. The earlier M2 state above is historical, not a claim that the application container is currently running.
 
 ------------------------------------------------------------------------
+
+### M4 infrastructure verification contract
+
+| Scenario | Expected outcome |
+|---|---|
+| Normal deployment and repeat execution | Healthy endpoints; no unnecessary changes |
+| Invalid Terraform inputs | Validation rejects invalid values |
+| Runtime environment override | Testing environment verified, then development restored |
+| Incorrect expected resource identity | Ansible assertion fails |
+| Stopped application | HTTP and Ansible detect outage; reviewed recovery restores service |
+| Operational manifest drift | Check mode predicts correction; normal Ansible run restores contents |
+| Restart policy drift | Terraform reconciles declared policy; Ansible verifies it |
+| Controlled teardown and recreation | Dedicated resources recreated; unrelated inventories preserved |
+| Final recovery verification | No Terraform changes; Ansible idempotent; regression test passes |
+
+These are common verification criteria, not a claim that every member has completed them. See [individual verification results](docs/verification-results.md).
 
 # 28. Milestone Summary
 
@@ -1749,8 +1855,8 @@ Both members have supplied successful final default-parameter builds and local p
 M0  GitHub Repository & Collaboration       Completed
 M1  Project Foundation & Local Development  Completed
 M2  Docker Containerization                 Completed
-M3  Jenkins CI/CD                           In progress (technical CI verified)
-M4  Infrastructure Automation               Planned
+M3  Jenkins CI/CD                           Completed
+M4  Infrastructure Automation               Reference implemented; individual closure tracked separately
 M5  Kubernetes Deployment                   Planned
 M6  Monitoring & Observability              Planned
 M7  AI-Powered DevOps Analysis              Planned
@@ -1758,7 +1864,7 @@ M8  Failure Simulation & Recovery           Planned
 M9  Integration & Final Validation          Planned
 ```
 
-The project has established the Jenkins CI foundation on the M3 feature branch. Documentation and final verification/merge remain before closing M3.
+The project has established the Jenkins CI foundation and local M4 infrastructure automation. Individual M4 verification, documentation and merge status are tracked separately.
 
 The next milestones should continue to use the current Flask reference
 workload while keeping the CI/CD and deployment design sufficiently
@@ -1841,6 +1947,12 @@ platform can handle more than one application workload.
 Keep the Python application contract (`app/`, `tests/`, `requirements.txt`, `pytest.ini`) and port 5000 for the reference workload. Expose controlled test runtime, image name, Dockerfile path and test environment parameters. Validate input before tests and image creation. Disable concurrent builds of this job. Preserve build-number tags and Git revision labels for traceability.
 
 The local Jenkins root/socket setup is for trusted academic use only. Production isolation, dependency pinning, fresh-job initialization testing, Python 3.12 testing, alternative Dockerfile selection and a second application remain unverified or future work. AI analysis and automated remediation are not implemented in M3.
+
+### Decision 9 --- Local infrastructure ownership and recovery boundary
+
+Terraform owns the dedicated Docker network and application container. Ansible manages the private operational manifest and verifies the actual runtime; it does not independently provision those Terraform resources. The local image is referenced rather than destroyed with infrastructure. Keep state, saved plans, local variables and evidence out of Git. Docker access is privileged and must remain restricted to trusted users.
+
+Recovery is operator-approved automation, not autonomous AI self-healing. A stopped container was observed to disappear during Terraform planning with the locked Docker provider; refresh is not guaranteed to be side-effect free. Ansible check mode can predict a template change and then fail a content assertion because the file remains unmodified. Reproducibility covers local infrastructure with installed prerequisites and a retained image, not a fresh machine or stateful application. Kubernetes, centralized monitoring, AI analysis, registry publishing and production security remain future work.
 
 ## License
 
