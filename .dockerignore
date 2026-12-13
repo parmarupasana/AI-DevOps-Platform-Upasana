@@ -12,3 +12,6 @@ __pycache__/
 *.pyd
 .vscode/
 *.log
+
+# M4 - Infrastructure Automation
+infrastructure/

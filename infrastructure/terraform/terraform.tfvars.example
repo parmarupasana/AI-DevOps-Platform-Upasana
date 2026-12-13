@@ -1,0 +1,23 @@
+# Docker Engine connection endpoint.
+# Replace with the endpoint from your Docker context.
+
+docker_host = "npipe:////./pipe/dockerDesktopLinuxEngine"
+
+# Replace with your verified local Jenkins-generated image.
+
+app_image = "ai-devops-platform:ci-REPLACE_ME"
+
+# Infrastructure configuration.
+
+network_name   = "ai-devops-m4-network"
+container_name = "ai-devops-platform-m4"
+
+# Application configuration.
+
+host_port = 5001
+app_env   = "development"
+
+# Container lifecycle configuration.
+
+restart_policy      = "unless-stopped"
+health_wait_timeout = 120

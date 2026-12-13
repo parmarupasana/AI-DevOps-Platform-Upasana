@@ -1,0 +1,8 @@
+---
+- name: Prepare AI DevOps Platform operational environment
+  hosts: local_platform
+  gather_facts: true
+  become: false
+
+  roles:
+    - environment_setup

@@ -511,3 +511,192 @@ Remaining considerations include root container execution, writable Docker socke
 Fresh-job initialization and direct null-parameter fallback testing remain deferred. Exhaustive Markdown visual inspection remains outside the completed verification scope.
 
 Pull Request #4 remains open and unmerged. No integration into `main` was performed during the Jenkins security review.
+
+---
+
+## 19. M3 merge and M4 baseline (13 December 2026)
+
+The preceding sections retain historical observations, including the then-open PR #4. The subsequent M4 branch baseline is `cf9877f`, the merged M3 commit, observed on `main`, `origin/main` and `feature/m4-infrastructure-automation`. This supersedes the historical pending-merge status. M4 repository closure is not yet complete.
+
+### 19.1. Individual environment and artifact
+
+| Item | Verified value |
+|---|---|
+| Terraform CLI | 1.14.3, windows_amd64 |
+| Docker provider | kreuzwerker/docker 3.6.2 |
+| WSL distribution | Ubuntu 24.04.1 LTS, WSL2, non-root user upasana |
+| Ansible Core | 2.20.12 |
+| WSL Python | 3.12.3 |
+| Windows Python | 3.13.1 |
+| Application image | `ai-devops-platform:ci-20` |
+| Image ID | `sha256:03fd667dd835ceed3cab286b7320ad2d51384372df1a38d66c90d14526b1015b` |
+| Git revision | `71121eeaba39c81f4c0a1454d168fdd18c33a05e` |
+
+## 20. M4 infrastructure provisioning and parameterization
+
+Terraform initialized the pinned provider, validated the configuration and provisioned a dedicated bridge network and application container. The image is read through a data source; Terraform does not build or own the image. The endpoint is bound to loopback at port 5001, forwarding to container port 5000.
+
+| Test | Observed result |
+|---|---|
+| Initial network | `90e674c730375274b8bb96b74b13df026d2475c19001a9dc4240c839fc3fda34` |
+| Initial application container | `265e94b459a0eb2dd44bf1e9c0c9867290633b6bc00832e5d22745f6f55d4c04` |
+| Invalid port 70000, environment production, invalid container name | Rejected, plan exit 1 |
+| Testing environment | Container replaced; HTTP health reported testing |
+| Development restoration | Container replaced; HTTP health reported development |
+| Restored container | `2b243e531a81acaa0e4d92ebc4e2ce128bb19073b5f778fa503905ad4b79604d` |
+| Final parameterization plan | Exit 0, no changes |
+
+The image and network were preserved through environment transitions. The application regression test passed. Local evidence includes `m4-runtime-baseline.json`, `m4-runtime-testing.json`, `m4-runtime-testing-comparison.json`, `m4-runtime-restored.json`, `m4-runtime-final-comparison.json` and `m4-runtime-lifecycle.json`.
+
+## 21. M4 Ansible and integrated deployment
+
+Ansible was installed in an isolated pipx environment under the normal Ubuntu user. Docker connectivity and localhost HTTP access were verified from WSL. The operational manifest is `~/.ai-devops-platform/m4/platform.json`, owned by upasana, with file mode 0600 and directory mode 0700. It is not Flask runtime configuration.
+
+| Verification | Observed result |
+|---|---|
+| First environment setup | ok=11, changed=2, failed=0 |
+| Repeated environment setup | ok=11, changed=0, failed=0 |
+| Integrated roles before identity extension | ok=34, changed=0 |
+| Terraform output extension | Output-only apply, no resource changes |
+| Dynamic export | 14 variables from 13 Terraform outputs and identity flag |
+| Integrated identity checks | ok=38, changed=0, failed=0 |
+| Incorrect expected container ID | Exit 2, ok=26, failed=1; no premature success summary |
+| Correct identity restored | Exit 0, ok=38, changed=0 |
+| Bash automation | Syntax and invocation from different working directories verified |
+| PowerShell plan-only | Exit 0, no apply |
+| Full unified no-change deployment | Exit 0, 38 successful tasks |
+| Repeated unified deployment | Container, network, image, manifest checksum and mtime preserved |
+
+Scripts: `export-ansible-vars.ps1`, `run-ansible.sh`, `deploy-platform.ps1`. The last script reviews a saved plan and requires `APPLY` for changes. The no-change path skips apply. Evidence: `m4-integrated-idempotency.json` and `m4-integrated-idempotency.log`.
+
+## 22. M4 controlled failure, drift and reproducibility experiments
+
+### 22.1. Application outage and recovery (M4.9.1–M4.9.3)
+
+The healthy baseline was recorded. `docker stop` returned 0; Docker reported exited (137), HTTP connection failed, and Ansible failed the running-state assertion (ok=6, failed=1, exit 2). Terraform plan returned 2 and proposed one creation. The stopped container disappeared during the planning interval; the precise internal provider removal mechanism was not independently verified. Exit 137 alone does not establish an out-of-memory event.
+
+The operator approved the fresh unified plan. Terraform created one container in 10 seconds (creation time, not total outage duration), with no network or image changes. New container ID: `81039f20f8c75397fa24b065237a6f0593837eb6ec4ed185fca3c2fe4ae5da62`. All 12 recovery comparisons passed; exported identity was updated, manifest checksum and mtime preserved, and Ansible reported 38 successful tasks. Final plan and deployment exit codes were 0. Regression: 1 passed in 0.68s.
+
+### 22.2. Ansible configuration drift (M4.9.4)
+
+The manifest expected environment was intentionally changed from development to testing without changing Flask. Check mode with diff predicted one change, then failed the actual-file content assertion (ok=9, changed=1, failed=1, exit 2). The drifted file remained unchanged by check mode. Normal setup restored the file (ok=11, changed=1, failed=0, exit 0). The original SHA-256 was restored exactly; container and network IDs and mode 0600 were preserved. A repeated integrated execution returned ok=38, changed=0, failed=0. Terraform plan exit 0; regression 1 passed in 0.53s.
+
+| Manifest state | SHA-256 |
+|---|---|
+| Original and restored | `fd19ce0b7262f5bef9c0ecf9344a5bc2dd65ae29c7dd25da1d5467b1a7a3b7c1` |
+| Drifted | `7488caa800f14f4714adfa1629633dd922da6e5fc55ef3391a6acfd40085c364` |
+
+### 22.3. Terraform restart policy drift (M4.9.5)
+
+Manual Docker update changed the restart policy to `no` while HTTP remained healthy. Ansible detected the restart-policy mismatch (ok=8, failed=1, exit 2). Terraform planned an in-place update to `unless-stopped` (0 add, 1 change, 0 destroy, exit 2). The reviewed unified apply restored the policy with the same container ID. All nine Boolean comparisons passed; final Ansible ok=38, changed=0, failed=0; final plan exit 0; regression 1 passed in 0.33s.
+
+### 22.4. Infrastructure reproducibility (M4.9.6)
+
+The reviewed saved destroy plan contained only the M4 container and network. Network membership contained only the application, with no mounts. Apply destroyed two resources, exit 0; state resource list became empty and HTTP was unavailable. The local CI image and Jenkins volume remained present. Unified deployment recreated two resources after operator approval; network creation took 2 seconds and container creation 7 seconds. Both exit codes were 0. All 19 Boolean comparisons passed.
+
+| Inventory | Before and after |
+|---|---|
+| Other containers | 17 identical ID/name entries |
+| Other networks | 5 identical ID/name entries |
+| Volumes | 9 identical name entries |
+| Images | 37 identical ID/tag entries |
+
+Inventory preservation does not constitute a content-level backup or test of every unrelated service. Reproducibility is scoped to the existing local image, installed tools and configuration, not a fresh-machine installation. Regression: 1 passed in 0.25s.
+
+### 22.5. Final recovery verification (M4.9.7)
+
+| Property | Final verified value |
+|---|---|
+| Container name | ai-devops-platform-m4 |
+| Container ID | `111fddd5f1f4d27151ef35a21985701bdee737db68dd1fd954c479d2d85bb45e` |
+| Network name | ai-devops-m4-network |
+| Network ID | `79dd7133fa343d0524a29aabf4460b9b687ca0c0f25b68f00af9a75377adb751` |
+| URL | http://127.0.0.1:5001 |
+| Health URL | http://127.0.0.1:5001/health |
+| Environment / health | development / healthy |
+| Restart policy | unless-stopped |
+| Manifest mtime | 2026-12-13 13:12:42.702877998 +0000 |
+| Final Terraform plan | No changes, exit 0 |
+| Ansible recap | ok=38 changed=0 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0 |
+| Final comparison | All 9 Boolean checks true |
+| Final deployment | Exit 0 |
+| Regression | 1 passed in 0.24s |
+
+## 23. Recovery evidence inventory
+
+Local files under `infrastructure/evidence/` (not committed):
+
+| File | Bytes |
+|---|---:|
+| `m4-application-outage.log` | 2062 |
+| `m4-application-recovery.json` | 1197 |
+| `m4-application-recovery.log` | 6987 |
+| `m4-config-drift-comparison.log` | 440 |
+| `m4-config-drift-detection.log` | 3023 |
+| `m4-config-drift-final.log` | 8094 |
+| `m4-config-drift-recovery.log` | 2363 |
+| `m4-infrastructure-drift-ansible.log` | 2484 |
+| `m4-infrastructure-drift-recovery.json` | 1963 |
+| `m4-infrastructure-drift-recovery.log` | 6987 |
+| `m4-recovery-baseline.json` | 1041 |
+| `m4-recovery-final.json` | 1811 |
+| `m4-recovery-final.log` | 6987 |
+| `m4-reproducibility-baseline.json` | 851 |
+| `m4-reproducibility-results.json` | 23485 |
+| `m4-reproducibility.log` | 6987 |
+
+All 16 files were listed in the final verification. Git ignore protection was confirmed for representative evidence and saved plans, including the final recovery files. Raw evidence files remain local.
+
+## 24. M4 documentation and remaining closure
+
+The five common documents were copied and SHA-256 matched their prepared versions in this repository. The individual environment profile was updated and Terraform CLI 1.14.3 confirmed. Cross-member content comparison, actual tracked-source consistency review, final staging/security inspection, commit, push, PR and merge remain pending. No M4 merge is claimed here.
+
+Limitations: local single-host deployment; existing local CI image required; no automatic Jenkins-to-M4 trigger; operator-approved recovery rather than autonomous AI self-healing; check-mode assertion limitation; observed provider refresh side effect; nonblocking Ansible DSA deprecation warning. Kubernetes, monitoring and AI remediation remain future work. The approval cancellation branch was subsequently verified successfully, as recorded in Section 25.
+
+See [infrastructure automation](infrastructure-automation.md) and [environment profile](environment-profile.md) for implementation and local configuration respectively.
+
+## 25. M4 final source review and deployment cancellation
+
+Verification date: 13 December 2026.
+
+### Source-code quality and Git line endings
+
+- Reviewed 25 source files.
+- Checked 21 infrastructure source files and normalized 19.
+- Added repository-level `.gitattributes` rules.
+- Verified LF line-ending protection for infrastructure scripts,
+  Terraform configuration, Ansible playbooks and documentation.
+- Terraform formatting and validation returned exit code 0.
+- Bash syntax validation returned exit code 0.
+
+### Controlled deployment cancellation
+
+| Verification | Actual result |
+|---|---|
+| Original restart policy | unless-stopped |
+| Proposed restart policy | always |
+| Terraform proposed actions | 0 add, 1 change, 0 destroy |
+| Terraform initial plan exit code | 2 |
+| Operator input | CANCLE |
+| Deployment cancellation exit code | 3 |
+| Terraform apply executed | No |
+| Infrastructure preservation comparisons | 8/8 passed |
+| Local Terraform variables restored | True |
+| Final restart policy | unless-stopped |
+| Final Terraform plan exit code | 0 |
+| Application environment | development |
+| Application health | healthy |
+| Regression test | 1 passed in 0.67s |
+
+The experiment verified that input other than the exact case-sensitive
+approval value APPLY rejects the proposed deployment.
+
+Container, network and image identities, restart policy, configuration
+checksum and modification time remained unchanged. The original local
+Terraform variables were restored byte-for-byte.
+
+Evidence: `infrastructure/evidence/m4-deployment-cancellation.json`.
+
+The evidence is excluded from Git. All eight planned unified deployment
+execution scenarios have now been verified locally. This does not
+represent exhaustive testing of all possible failure conditions.
