@@ -367,7 +367,7 @@ The absence of integrated GitHub checks does not invalidate the independently re
 - [ ] Complete documentation consistency review.
 - [ ] Verify Markdown rendering, Mermaid diagrams and local links.
 - [ ] Verify fresh-job initialization and direct null-parameter fallback execution.
-- [ ] Review Jenkins authentication and build authorization.
+- [x] Review and correct Jenkins authentication and authorization; verify authenticated login and anonymous HTTP access restrictions (Section 18).
 - [ ] Obtain final merge approval.
 - [ ] Merge Pull Request #4 into `main`.
 - [ ] Synchronize local `main` after merging.
@@ -419,4 +419,95 @@ README.md, architecture.md and project-overview.md retained their original commo
 
 The documentation-only corrections do not change the technical revision tested by Jenkins Build #20 (`71121ee`).
 
-Fresh-job initialization, direct null-parameter execution, Jenkins authentication review and final merge approval remain outstanding. Pull Request #4 must remain open until integration into main is explicitly approved.
+Jenkins authentication and authorization review was subsequently completed, as recorded in Section 18. Fresh-job initialization, direct null-parameter execution and final merge approval remain outstanding.
+
+## 18. Jenkins authentication and authorization verification
+
+On 13 December 2026 (IST), the Jenkins controller security configuration was reviewed and corrected while Pull Request #4 remained open and unmerged.
+
+### 18.1. Initial security observations
+
+| Verification item | Initial observed result |
+|---|---|
+| Security enabled | `true` |
+| Authentication realm | `SecurityRealm$None` |
+| Authorization strategy | `AuthorizationStrategy$Unsecured` |
+| Anonymous access | Unrestricted |
+| CSRF protection | DefaultCrumbIssuer |
+| Container execution user | root |
+| Privileged container | false |
+| Jenkins web port | 8081, all interfaces |
+| Jenkins agent port | 50000, all interfaces |
+| Docker socket access | Read/write |
+
+The initial authentication and authorization configuration allowed unrestricted access despite the enabled security flag. This configuration provides a likely explanation for the unknown or anonymous initiator messages recorded in earlier Jenkins build consoles.
+
+### 18.2. Security improvements
+
+The existing Jenkins user account was identified and its password configuration was checked without exposing password hashes. The existing account password was reset and authenticated login was successfully verified.
+
+Jenkins' own user database was enabled, authorization was restricted to logged-in users, and anonymous read access and public user registration were disabled. The remember-me feature was also disabled.
+
+### 18.3. Saved configuration verification
+
+| Verification item | Observed result |
+|---|---|
+| Security enabled | true |
+| Authentication realm | `HudsonPrivateSecurityRealm` |
+| Authorization strategy | `FullControlOnceLoggedInAuthorizationStrategy` |
+| Deny anonymous read access | true |
+| Disable public signup | true |
+| Disable remember me | true |
+| CSRF protection | DefaultCrumbIssuer |
+| Authenticated login | Successful |
+| Existing Jenkins job | Preserved |
+| Last successful build | #20 |
+| Last failed build | #17 |
+| Last recorded build duration | 41 seconds |
+| Build queue | Empty |
+| Active executors | 0/2 |
+
+The saved configuration was verified using read-only inspection of the Jenkins configuration file. The existing job and successful build record were also verified through the Jenkins dashboard.
+
+### 18.4. Anonymous HTTP access verification
+
+The following command was executed without supplying authentication credentials or browser session cookies:
+
+```powershell
+curl.exe -s -o NUL -w "Anonymous dashboard HTTP status: %{http_code}\n" http://localhost:8081/; curl.exe -s -o NUL -w "Anonymous job API HTTP status: %{http_code}\n" http://localhost:8081/job/ai-devops-platform-ci/api/json
+```
+
+Observed output:
+
+```text
+Anonymous dashboard HTTP status: 403
+Anonymous job API HTTP status: 403
+```
+
+Both protected resources rejected unauthenticated requests. This establishes anonymous access restriction for the tested dashboard and job API endpoints.
+
+### 18.5. Preservation and scope
+
+- [x] Existing Jenkins account retained.
+- [x] Password recovery completed.
+- [x] Authenticated login verified.
+- [x] Jenkins internal authentication enabled.
+- [x] Anonymous access restrictions configured.
+- [x] Public account registration disabled.
+- [x] Anonymous dashboard request rejected.
+- [x] Anonymous job API request rejected.
+- [x] Existing Jenkins job preserved.
+- [x] Successful Build #20 record preserved.
+- [x] Technical implementation files unchanged.
+
+No new Jenkins build was executed during this security review. The existing CI-20 technical verification remains valid for its historical tested revision (`71121ee`). A new authenticated build has not been independently demonstrated.
+
+### 18.6. Remaining security limitations
+
+The current configuration provides basic access control for a trusted academic development environment, not complete production hardening.
+
+Remaining considerations include root container execution, writable Docker socket access, all-interface port bindings and unrestricted administrator-level permissions for authenticated users.
+
+Fresh-job initialization and direct null-parameter fallback testing remain deferred. Exhaustive Markdown visual inspection remains outside the completed verification scope.
+
+Pull Request #4 remains open and unmerged. No integration into `main` was performed during the Jenkins security review.

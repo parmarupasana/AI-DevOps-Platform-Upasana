@@ -60,14 +60,14 @@ Dependency versions in the CI row are observed installed versions, not pinned re
 | Volume destination | `/var/jenkins_home` (read/write) |
 | Volume driver | local |
 | Volume creation timestamp | Not established in available evidence |
-| Socket source reported by inspect | Not independently rechecked; startup command uses `/var/run/docker.sock` |
+| Socket source reported by inspect | `/var/run/docker.sock` — independently verified |
 | Socket destination | `/var/run/docker.sock` (read/write) |
 | Job name | `ai-devops-platform-ci` |
 | Workspace | `/var/jenkins_home/workspace/ai-devops-platform-ci` |
 | SCM | Git, origin repository above |
 | Branch | `feature/m3-jenkins-cicd` |
 | Script path | `Jenkinsfile` |
-| Trigger verified | Manual build request; console reports unknown or anonymous initiator |
+| Trigger verified | Historical manual build requests; earlier consoles report unknown or anonymous initiators. Authentication subsequently enabled and verified. |
 
 Jenkins uses the host Docker engine, not a nested daemon. The recorded startup command mounts `/var/run/docker.sock` to the same container path. Preserve the existing Jenkins home and stopped `jenkins-pre-buildx` controller (`7f1dfa51e9c0`); do not run two controllers against the same volume. The implementation record reports a protected `jenkins_home.tar.gz` backup (252,713,911 bytes), with archive readability checked on 12 December 2026. A full restore has not been demonstrated. Keep the archive and its local location private.
 
@@ -119,12 +119,44 @@ docker ps --filter 'name=jenkins'
 
 ## 6. Security and maintenance boundaries
 
-- Review authentication and build authorization because the recorded build console reports an unknown or anonymous initiator.
+- Jenkins authentication and authorization were reviewed and corrected on 13 December 2026. Earlier anonymous build initiator messages remain historical evidence. Unauthenticated dashboard and job API requests now return HTTP 403 Forbidden.
 - Root Jenkins with a writable Docker socket is a trusted academic lab setup, not production isolation. Restrict access to trusted users and networks.
 - Current published ports are not loopback-only. A local-only binding is a proposed fresh-install improvement; do not replace the working controller solely to match the guide.
 - Do not commit `.env`, credentials, Jenkins home archives or private logs. The example environment file is non-secret.
 - Keep M2 and M3 images and unrelated containers intact. Do not prune resources during documentation work.
 - Record subsequent tool upgrades, configuration changes and independently verified backup/restore details here.
+
+### 6.1. Updated Jenkins authentication and authorization
+
+The Jenkins security configuration was reviewed and updated on 13 December 2026 (IST).
+
+| Configuration item | Verified current value |
+|---|---|
+| Security enabled | `true` |
+| Authentication realm | Jenkins' own user database |
+| Authorization strategy | Logged-in users can do anything |
+| Anonymous read access | Disabled |
+| Public user registration | Disabled |
+| Remember me | Disabled |
+| CSRF protection | DefaultCrumbIssuer |
+| Authenticated login | Successfully verified |
+| Unauthenticated dashboard request | HTTP 403 Forbidden |
+| Unauthenticated job API request | HTTP 403 Forbidden |
+| Container execution user | root |
+| Privileged container | false |
+| Restart policy | unless-stopped |
+| Jenkins web port | 8081, published on all interfaces |
+| Jenkins agent port | 50000, published on all interfaces |
+| Persistent volume | `jenkins_home` |
+| Docker socket | `/var/run/docker.sock`, read/write |
+| Existing Jenkins job | `ai-devops-platform-ci`, preserved |
+| Last successful build | #20, preserved |
+
+The existing Jenkins account password was reset, and authenticated login was verified before restricting anonymous access. No passwords, password hashes or authentication tokens are recorded in this documentation.
+
+The updated configuration establishes basic authentication and authorization for a trusted academic development environment. All authenticated users currently receive full permissions. Root execution, writable Docker socket access and all-interface port bindings remain security limitations requiring further hardening before production use.
+
+No Jenkins container recreation, pipeline modification or new CI build was performed during this security review.
 
 ## 7. Related documentation
 
