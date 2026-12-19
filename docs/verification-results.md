@@ -1,6 +1,6 @@
 # Individual Verification Results — Upasana Parmar
 
-**Baseline:** 12–13 December 2026, M3 technical CI, documentation review and M3.10 runtime/shutdown evidence (updated; closure checks pending). This record covers Upasana's repository only. See [environment profile](environment-profile.md) for configuration and [Jenkins guide](jenkins-cicd.md) for shared procedures. Observed results, historical reports, inferred classifications and pending checks are distinguished below.
+**Baseline:** 12–19 December 2026. M3 and M4 repository integration completed; M5 practical implementation through M5.16 verified, with documentation and repository closure in progress. Sections 1–26 retain historical checkpoints; Sections 27–36 record M5. This record covers Upasana's repository only. See [environment profile](environment-profile.md) for configuration and [Jenkins guide](jenkins-cicd.md) for shared procedures. Observed results, historical reports, inferred classifications and pending checks are distinguished below.
 
 ## 1. Evidence scope and status
 
@@ -795,3 +795,224 @@ for M5 Kubernetes Orchestration.
 
 Cross-member consistency verification and common M4 guidebook
 finalization are tracked separately.
+---
+
+## 27. M5 baseline and cluster verification (14–19 December 2026)
+
+M4 implementation was merged through PR #5 (`b9b7509`); the subsequent closure baseline on main was `80e1abf` (PR #6). M5 work started from that baseline on `feature/m5-kubernetes-deployment`. The earlier pending statuses in Sections 1–25 describe historical checkpoints, not current status.
+
+| Check | Recorded result |
+|---|---|
+| Docker Desktop / Engine | 4.45.0 / 28.3.3 |
+| Kubernetes client and server | v1.32.2 |
+| Context / provisioner | docker-desktop / kubeadm |
+| Node | Single control-plane node, Ready |
+| Kustomize | v5.5.0 |
+| Node capacity / allocatable memory | 3876520Ki / 3774120Ki |
+| System Pods | Nine Ready at baseline |
+| Image | `ai-devops-platform:ci-20` |
+| Image ID | `sha256:03fd667dd835ceed3cab286b7320ad2d51384372df1a38d66c90d14526b1015b` |
+| OCI revision | `71121eeaba39c81f4c0a1454d168fdd18c33a05e` |
+| M4 health | Healthy, development, port 5001 |
+
+M5.1–M5.5 verified the existing toolchain, cluster readiness, namespace creation, ignore rules and local image compatibility. A temporary image-test Pod ran the exact retained CI artifact and returned HTTP 200 on both endpoints. It was removed after verification. No new Jenkins build or registry push was required. The M4 container and Jenkins storage were retained. See [environment profile](environment-profile.md) for configuration and [Kubernetes deployment guide](kubernetes-deployment.md) for common procedures.
+
+## 28. M5 deployment, networking and configuration (M5.6–M5.9)
+
+| Experiment | Observed outcome |
+|---|---|
+| Initial Deployment | 29/29 acceptance checks; one Ready replica, exact runtime image |
+| ClusterIP Service | EndpointSlice target matched the application Pod; in-cluster DNS and HTTP passed |
+| Windows access | Loopback port-forward 5002; root and health HTTP 200 |
+| Concurrent M4 access | Port 5001 healthy while M5 was accessible |
+| ConfigMap | 34/34 checks; development to staging and restoration verified |
+| Secret | 38/38 checks; local generation, injection, controlled rotation and restoration verified |
+
+Fixed-name ConfigMap and Secret updates did not automatically refresh existing environment variables. Explicit rollout restarts applied the updated configuration. The final environment was development. The synthetic APP_SECRET_KEY was checked for presence and format; the Flask application does not use it for authentication. Secret values and credential fingerprints are deliberately excluded. Port-forward access is not itself proof of ClusterIP routing; separate in-cluster tests verified the Service path.
+
+## 29. M5 health probes and scaling (M5.10–M5.11)
+
+The final Deployment uses startup, readiness and liveness HTTP probes against `/health`, CPU request/limit 100m/250m and memory request/limit 64Mi/128Mi. All 57 probe checks passed. Isolated temporary workloads demonstrated readiness failure without restart, liveness-triggered restart and startup-triggered restart. Corrected workloads recovered and temporary resources were removed.
+
+Scaling acceptance passed 43/43 checks. The application was scaled from one to two to three replicas and restored to one. All tested replicas used the expected image and healthy configuration. Service requests succeeded 20/20 at two replicas and 30/30 at three replicas. This does not prove equal traffic distribution. The original Pod survived the scale-down, and the Deployment revision did not change. Host memory constraints limited testing to three replicas; no HPA or load-capacity benchmark was implemented.
+
+## 30. M5 native self-healing (M5.12)
+
+| Scenario | Recorded outcome |
+|---|---|
+| Delete sole application Pod | Replacement Ready in approximately 22.18 seconds of waiting; total measured operation 23.04 seconds |
+| Minimum Ready replicas during single-Pod experiment | 0 observed |
+| Delete one Pod with two replicas | Replacement recovered in approximately 11 seconds; minimum one Ready replica |
+| Service monitoring during two-replica experiment | 90/90 successful samples; 11/11 during recovery |
+| Final state | One replica restored; all 56 acceptance checks passed |
+
+The ReplicaSet controller recreated deleted Pods without changing the Deployment revision. Single-replica HTTP downtime was not directly measured. Successful samples do not guarantee continuous availability. These are native Kubernetes recovery mechanisms, not AI-driven remediation.
+
+## 31. M5 rolling updates and rollback (M5.13)
+
+| Transition | Observed revision and result |
+|---|---|
+| Baseline CI-20 | Revision 7 |
+| Rollout to CI-19 | Revision 8, successful |
+| Missing local image | Revision 9, ErrImageNeverPull; progress deadline observed after approximately 190.39 seconds |
+| Operator rollback | Revision 10, CI-19 restored |
+| Restore declared CI-20 | Revision 11, successful; approximately 23.67 seconds |
+
+CI-19 image ID was `sha256:4592930c950c0170ed2d1e63cff9b00ccdb98840ceeac6bc6d990cb52589da7c`; its OCI revision was `a54bc15ca24de4700deef9087db5793e028b186a`. The artifacts had matching filesystem layers but distinct identities; this was an artifact transition, not a demonstrated application feature upgrade.
+
+The independent monitoring Pod recorded 240/240 successful samples during the successful rollout, 298/300 recorded samples during the failed rollout, 60/60 supplementary samples and 180/180 rollback samples. Two sequence records were missing in the failed-rollout capture; the concurrent capture flaw was retained rather than silently repaired. All 778 recorded samples succeeded out of 780 expected. Exact rollback duration and continuous zero downtime are not established. The old healthy replica was retained during the failed rollout. Final acceptance passed 24/24 checks; the temporary monitor was removed.
+
+## 32. M5 controlled failure matrix (M5.14)
+
+| ID | Scenario | Detection and recovery | Result |
+|---|---|---|---|
+| F01 | Invalid readiness endpoint | HTTP 404, not Ready; corrected isolated workload | Pass |
+| F02 | Invalid liveness endpoint | HTTP 404, restart; corrected isolated workload | Pass |
+| F03 | Invalid startup endpoint | Startup failure, restart; corrected isolated workload | Pass |
+| F04 | Single Pod deletion | ReplicaSet replacement | Pass |
+| F05 | Two-replica Pod deletion | Replacement with surviving replica | Pass |
+| F06 | Missing image rollout | ErrImageNeverPull, stalled rollout | Pass |
+| F07 | Rollback of failed rollout | Operator rollback, healthy artifact restored | Pass |
+| F08 | Missing ConfigMap | CreateContainerConfigError; create required ConfigMap | Pass |
+| F09 | Missing Secret | CreateContainerConfigError; create required Secret securely | Pass |
+| F10 | Service selector mismatch | Zero ready endpoints, connection refused; guarded selector repair | Pass |
+
+F06 and F07 are linked phases of one incident. F08 and F09 recovered with the same Pod identity and no restart, with confirmation times of approximately 22.02 and 36.65 seconds respectively. F10 produced six failed HTTP attempts before repair and six successful attempts afterward; endpoint confirmation took approximately 8.98 seconds and HTTP confirmation 36.6 seconds. These are observed confirmation times, not exact outage durations. All temporary resources were removed. Final matrix: 10/10 passed; final acceptance: 17/17. No experiment used AI remediation.
+
+## 33. M5 deployment and verification automation (M5.15)
+
+The common scripts are `kubernetes/scripts/deploy-kubernetes.ps1` and `kubernetes/scripts/verify-kubernetes.ps1`. Windows PowerShell 5.1 was exercised. Deployment supports validation-only mode, local image validation, protected Secret handling and public manifest application. Verification checks 60 conditions including ownership, exact image, probes, endpoints, HTTP and declared configuration drift.
+
+| Test | Result |
+|---|---|
+| Three normal deployment executions | Exit 0; 5.14, 4.44 and 7.02 seconds |
+| Repeated verification | 60/60 passed |
+| State preservation | 19/19 compared properties preserved |
+| Negative safety tests | 10/10 expected rejections |
+| Final corrected deployment / verification | Exit 0; 15.28 / 10.60 seconds |
+| Final acceptance | 14/14 |
+
+Negative tests covered unsupported context, invalid image syntax, missing image, placeholder image, invalid timeout, incorrect expected replicas, incorrect environment, excessive historical restart count, missing local Secret and mismatched local Secret. The two Secret tests restored the original local file and did not change the cluster Secret. A narrowly scoped diagnostic allowlist was tested against synthetic sensitive messages. No sensitive values are reproduced here.
+
+A laptop restart caused a historical application restart count of one; the explicit verification allowance was used for that baseline. It did not conceal additional restarts during the measured repeat tests. The final namespace recreation subsequently established a zero-restart baseline.
+
+## 34. M5 deployment reproducibility (M5.16)
+
+With explicit operator approval, only the application namespace `ai-devops` was deleted and recreated. The existing cluster, retained image, local Secret, runtime overlay, M4 infrastructure and Jenkins storage were protected. A temporary DPAPI CurrentUser recovery backup was verified and removed after successful acceptance.
+
+| Operation | Recorded duration / result |
+|---|---|
+| Namespace deletion | 44.73 seconds |
+| Fresh deployment | 25.16 seconds, exit 0 |
+| Fresh verification | 16.54 seconds, 60/60 passed |
+| Repeat deployment 1 | 8.62 seconds, exit 0 |
+| Repeat deployment 2 | 8.59 seconds, exit 0 |
+| Repeat state preservation | 19/19 each |
+| Final acceptance | 14/14 |
+
+The three initial command durations total 86.43 seconds, not measured service downtime. Namespace recreation intentionally removed live rollout history and changed resource identities. The retained local Secret was used to recreate the cluster Secret. First-time generation with neither local nor cluster Secret present was not independently exercised by this recreation experiment.
+
+### 34.1. Final verified snapshot (19 December 2026)
+
+| Property | Recorded value |
+|---|---|
+| Namespace UID | `a3021eb1-6ef0-4ee6-8e95-fd154229a892` |
+| Deployment UID | `5c623201-e636-43bd-8a0e-0977798210c1` |
+| Generation / revision | 1 / 1 |
+| ReplicaSet | `ai-devops-platform-565fb66b46` |
+| Pod | `ai-devops-platform-565fb66b46-xn8g7` |
+| Pod UID | `75318bd9-29a4-4e99-9986-3bb9b2646daf` |
+| Pod IP | 10.1.0.56 |
+| Service ClusterIP | 10.107.79.7 |
+| Ready replicas / restart count | 1 / 0 |
+| Environment / health | development / healthy |
+| Image | `ai-devops-platform:ci-20`, exact retained image ID |
+
+These identities are observations, not values to hardcode. Subsequent restarts or recreation may change them.
+
+## 35. Cross-milestone regression and evidence integrity
+
+M5.16 regression preserved all 47 original image inventory entries, 10 volumes and six networks. The three Terraform state entries remained present, the M4 container retained its full identity and returned healthy development HTTP responses, and the application pytest regression passed (1 passed in 0.60s at Step 160). Inventory comparisons do not establish content-level backups or full functional testing of unrelated services. Jenkins was not rerun during M5.
+
+The 432 historical M5 evidence files were consolidated into an archive with all 432 entries verified by size and SHA256. The original loose files were removed after explicit approval. The final 13 local evidence files are:
+
+| File | Purpose |
+|---|---|
+| `m5-configuration-report.json` | Configuration and Secret experiments |
+| `m5-deployment-service-report.json` | Workload and networking |
+| `m5-evidence-index.json` | Historical inventory and archive integrity |
+| `m5-failure-consolidated-matrix.json` | Ten failure scenarios |
+| `m5-historical-evidence.zip` | Historical evidence archive |
+| `m5-image-report.json` | Image traceability |
+| `m5-probes-report.json` | Health probe experiments |
+| `m5-rollout-report.json` | Rollout and rollback |
+| `m5-scaling-report.json` | Replica scaling |
+| `m5-selfhealing-report.json` | Pod replacement |
+| `m5-failure-final-acceptance.json` | Final failure acceptance |
+| `m5-automation-report.json` | Automation acceptance |
+| `m5-reproducibility-report.json` | Namespace recreation and regression |
+
+All are under Git-ignored `kubernetes/evidence/`. Do not publish raw logs, archive contents, Secret values or credential fingerprints. The final reproducibility acceptance verified the archive, evidence count, 11 implementation source files and protected runtime paths.
+
+## 36. M5 documentation and remaining closure
+
+As of Step 167 on 19 December 2026, the common Kubernetes guide was created with 25 sections, README, architecture and project overview were updated, and the individual environment profile was updated. Steps 165, 166 and 167 each passed 7/7 acceptance checks. The environment profile passed 9/9 content checks. The implementation source inventory remained unchanged (11/11), and 13 evidence files were retained. This Section 36 records the state before Step 168 acceptance; it does not claim that the current document has already passed local verification.
+
+- [x] M5.1–M5.16 practical implementation and acceptance.
+- [x] Common documentation creation and updates (Steps 165–166).
+- [x] Individual environment profile (Step 167).
+- [ ] Individual verification record acceptance (Step 168).
+- [ ] Documentation accuracy and security review (Step 169).
+- [ ] Final documentation acceptance (Step 170).
+- [ ] M5.18 staging, commit, push, PR and approved merge/post-merge verification.
+- [ ] Cross-member source and common documentation equivalence verification.
+
+Remaining limitations: single-node local deployment; no clean-machine bootstrap or PowerShell 7 execution demonstrated; retained local image required; no registry, HPA, production secret manager, automatic Jenkins deployment, integrated monitoring or AI remediation. Namespace recreation is disruptive and does not preserve rollout history. Sampled HTTP success is not a continuous availability guarantee. M6–M9 remain future work.
+
+This individual record summarizes the supplied M5 terminal results and prior acceptance records; it is not a fresh live cluster inspection or a new independent audit of every archived file. Common procedures are in [Kubernetes deployment guide](kubernetes-deployment.md); local settings are in [environment profile](environment-profile.md).
+
+---
+
+## M5 common reconciliation — verification update (19 December 2026)
+
+### Baseline and scope
+
+Branch `feature/m5-kubernetes-deployment`, original HEAD `dec93287bf930b2e983ef77a7d50de4ed191f228`, explicit image `ai-devops-platform:ci-20`. This section supersedes earlier current-state descriptions without changing historical results.
+
+### Implementation and regression acceptance
+
+| Check | Recorded result |
+|---|---|
+| Common source preparation | 106/106 consolidated checks |
+| Deployment preflight | 30/30 |
+| Controlled Secret rotation | Passed |
+| Final deployment checks | 7/7 |
+| Runtime acceptance wrapper | 22/22 |
+| Production verifier | 88/88; actual exit 0 |
+| Automation regression | 39/39 |
+| Repeated validate-only | Passed |
+| Repeat deployment | Passed |
+| Missing image protection | Passed |
+| Incorrect replica expectation | Rejected as expected |
+| Stability | 12/12 samples |
+| Safe source export | 12/12 fingerprints |
+
+### Evidence integrity and preservation
+
+All 12 common source fingerprints matched. Two ready Pods and two matching endpoints were verified; M4 identity and health were preserved. Temporary port-forward was cleaned up. Git baseline was unchanged. Local evidence reference: `20261219-182522` under `M5-Common-Reconciliation-Evidence`.
+
+### Limitations and closure status
+
+These are recorded point-in-time results, not a new live audit. Original failure experiments remain historical; the common regression does not repeat every original experiment. Sampled availability does not establish continuous availability. The Secret demonstrates configuration injection, not authentication. Single-node local operation, registry integration, monitoring, AI remediation and production hardening remain limitations or future work. Common documentation installation, team equivalence, Git closure and the common Word guidebook remain pending.
+
+## M5-R.9 final local acceptance
+
+- Common source: 12/12; common documentation: 6/6; individual documentation: 2/2 before this record update.
+- Initial Docker and Kubernetes connectivity interruption; M4 and both Pods last terminated with exit 137 at the same recorded second. Exact initiating cause unconfirmed; M4 OOMKilled=false.
+- Original M4 container restarted and preserved. Historical Pod restart counts 1 and 2 remained unchanged across 12 observations.
+- Approved rolling restart and annotation removal completed two rollouts; replacement Pods had zero restarts across 12 observations. Continuous availability was not independently measured.
+- ConfigMap and Secret versions, local Secret fingerprint, approved image and M4 identity preserved; no public configuration drift.
+- Production verifier: 88/88, exit 0; pytest: 1 passed in 1.15s; consolidated recovery exit 0.
+- Evidence directories: M5-R9-Upasana-Recovery-20261219-225506-363 and M5-R9-Upasana-20261219-225733-116 under the user profile.
+- Regression covered existing runtime and image, not fresh Jenkins, Terraform or Ansible execution.
+- R.9 team acceptance completed from submitted records; Git integration remains pending.

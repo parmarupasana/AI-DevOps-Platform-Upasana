@@ -519,3 +519,7 @@ Approve with `APPLY` only when the fresh plan matches the intended dedicated M4 
 Keep Jenkins jobs, images, volumes and previous milestone resources separate from the dedicated M4 lifecycle. Do not run Docker pruning or expose the Docker daemon to an insecure TCP endpoint. The M4 manifest is not Flask runtime configuration. Recovery is operator-approved, not autonomous self-healing. Local infrastructure reproducibility assumes installed prerequisites and an available CI image; it is not a fresh-machine or byte-identical image-build guarantee. Terraform provider refresh may have side effects, so plan-only mode is not a blanket guarantee against provider-side mutations. Individual experiment evidence belongs in the verification records, not this common guide.
 
 Related documentation: [README](../README.md), [architecture](architecture.md), [project overview](project-overview.md), [infrastructure automation](infrastructure-automation.md), [environment profile](environment-profile.md), [verification results](verification-results.md).
+
+## 16. M5 image handoff
+
+M5 consumes an existing local CI image, resolved from Terraform outputs or explicitly selected by full tag. Verify the image ID and revision label against the actual CI artifact; the label alone does not prove reproducibility. M5 uses `imagePullPolicy: Never` and operator-initiated PowerShell deployment, not automatic Jenkins CD. M4 remains independent. See [M5 guide](kubernetes-deployment.md).

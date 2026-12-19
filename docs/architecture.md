@@ -2,11 +2,11 @@
 
 **Shared documentation:** Maintained identically in both group repositories.
 
-**Implementation baseline:** M1–M4 reference architecture. The M4 workflow was exercised on 13 December 2026; each member must verify independently. Individual source revisions, environment settings and experimental evidence are recorded in [environment profile](environment-profile.md) and [verification results](verification-results.md). Documentation and final verification/merge are tracked separately for each repository. The tracked implementation files are authoritative.
+**Implementation baseline:** M1–M5 reference architecture. Both members passed common M5 technical acceptance on 19 December 2026; formal Git closure is recorded separately. Individual source revisions, environment settings and experimental evidence are recorded in [environment profile](environment-profile.md) and [verification results](verification-results.md). Documentation and final verification/merge are tracked separately for each repository. The tracked implementation files are authoritative.
 
 ## 1. Purpose and scope
 
-The platform aims to combine reusable DevOps automation, infrastructure provisioning, deployment, observability and AI-assisted troubleshooting. Flask is the current reference workload, not the intended permanent boundary of the platform. M3 implements continuous integration through Jenkins, including local Docker image generation. Registry publishing and AI analysis are not implemented by this pipeline. M4 adds separately invoked local deployment and recovery automation using Terraform and Ansible.
+The platform aims to combine reusable DevOps automation, infrastructure provisioning, deployment, observability and AI-assisted troubleshooting. Flask is the current reference workload, not the intended permanent boundary of the platform. M3 implements continuous integration through Jenkins, including local Docker image generation. Registry publishing and AI analysis are not implemented by this pipeline. M4 adds separately invoked local deployment and recovery automation using Terraform and Ansible. M5 adds an independent local Kubernetes deployment using the selected local CI image.
 
 ## 2. Implemented CI architecture (M1–M3)
 
@@ -221,7 +221,7 @@ The following diagram is the planned direction, not a claim of implemented integ
 flowchart TD
     A[Application source and deployment contract] --> B[CI: Jenkins tests and image build]
     B --> C[Planned artifact registry and deployment automation]
-    D[Local M4 Terraform and Ansible foundation] --> E[Planned Kubernetes environment]
+    D[Local M4 Terraform and Ansible foundation] --> E[Local Kubernetes environment; separate from M4]
     C --> E
     E --> F[Running application]
     F --> G[Planned logs metrics and health collection]
@@ -231,14 +231,14 @@ flowchart TD
     J --> E
 ```
 
-Text equivalent: CI → planned registry and deployment automation → Kubernetes → application → operational evidence → AI-assisted analysis → validated recovery. M4 establishes local Terraform and Ansible automation; integration with Kubernetes is future work.
+Text equivalent: CI → planned registry and deployment automation → Kubernetes → application → operational evidence → AI-assisted analysis → validated recovery. M4 establishes local Terraform and Ansible automation; M5 uses a separate Kubernetes environment with the same selected local image.
 
 | Milestone | Architectural responsibility | Current status |
 |---|---|---|
 | M0–M2 | Repository, reference workload, tests and containerization | Completed |
 | M3 | Jenkins CI, quality gates and local image generation | Technical scope implemented; individual closure in verification records |
 | M4 | Local infrastructure automation and recovery | Reference workflow implemented; individual verification and closure tracked separately |
-| M5 | Kubernetes deployment | Planned |
+| M5 | Kubernetes deployment | Common technical acceptance passed; individual Git closure tracked separately |
 | M6 | Integrated monitoring and observability | Planned |
 | M7 | AI-powered analysis | Planned |
 | M8 | Failure simulation and recovery integration | Planned |
@@ -252,8 +252,32 @@ The platform should remain modular and local-first. The two independent installa
 - [Jenkins CI/CD setup and operating guide](jenkins-cicd.md)
 - [Project overview](project-overview.md)
 - [Infrastructure automation guide](infrastructure-automation.md)
+- [Kubernetes deployment guide](kubernetes-deployment.md)
 - [Authoritative Pipeline source](../Jenkinsfile)
 - [Custom Jenkins image definition](../jenkins/Dockerfile)
 - Application image definition: root `Dockerfile` or `dockerfile`, as tracked in the current repository.
 - [Individual environment profile](environment-profile.md)
 - [Individual verification results](verification-results.md)
+
+## M5 implemented Kubernetes reference architecture
+
+- Docker Desktop Kubernetes hosts the reference workload in namespace `ai-devops` using Kustomize, a Deployment and a ClusterIP Service.
+- ConfigMaps and a locally managed Opaque Secret supply configuration; startup, readiness and liveness probes use `/health`.
+- Manual scaling, native self-healing, rolling updates, rollback and controlled failure experiments form the verification procedure.
+- PowerShell scripts validate, deploy and verify the selected existing local CI image. The default image is resolved from Terraform outputs; M4 resources remain separate.
+- Namespace recreation and repeated deployment test reproducibility and idempotency. Individual results and closure are recorded separately.
+
+```text
+Existing local CI image (Terraform outputs or explicit tag)
+    -> PowerShell validation and Kustomize public manifests
+    -> Namespace + ConfigMap + protected local Secret
+    -> Deployment -> ReplicaSet -> Pods (port 5000)
+    -> ClusterIP Service -> local port-forward (5002)
+    -> Automated verification of health, identity and configuration
+```
+
+M4 Terraform/Ansible resources remain independent. Jenkins is not automatically invoked. Native Kubernetes recovery is not AI-driven remediation. No registry, HPA, integrated monitoring or production availability guarantee is implemented. Reproducibility covers an existing local cluster with retained prerequisites, not a fresh machine.
+
+The reconciled baseline uses two replicas, 3-second HTTP probe timeouts, CPU requests/limits of 100m/250m and memory requests/limits of 64Mi/128Mi per container. Service account token mounting and privilege escalation are disabled; all Linux capabilities are dropped and seccomp uses RuntimeDefault. The common verifier executes 88 checks with host access enabled for the accepted two-replica explicit-image baseline. Both members have passed this runtime baseline; documentation synchronization, final equivalence and Git closure remain separate gates.
+
+See [Kubernetes deployment guide](kubernetes-deployment.md) for configuration, verification and recovery. Actual results belong in the individual verification records.
