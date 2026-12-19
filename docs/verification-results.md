@@ -970,3 +970,49 @@ As of Step 167 on 19 December 2026, the common Kubernetes guide was created with
 Remaining limitations: single-node local deployment; no clean-machine bootstrap or PowerShell 7 execution demonstrated; retained local image required; no registry, HPA, production secret manager, automatic Jenkins deployment, integrated monitoring or AI remediation. Namespace recreation is disruptive and does not preserve rollout history. Sampled HTTP success is not a continuous availability guarantee. M6–M9 remain future work.
 
 This individual record summarizes the supplied M5 terminal results and prior acceptance records; it is not a fresh live cluster inspection or a new independent audit of every archived file. Common procedures are in [Kubernetes deployment guide](kubernetes-deployment.md); local settings are in [environment profile](environment-profile.md).
+
+---
+
+## M5 common reconciliation — verification update (19 December 2026)
+
+### Baseline and scope
+
+Branch `feature/m5-kubernetes-deployment`, original HEAD `dec93287bf930b2e983ef77a7d50de4ed191f228`, explicit image `ai-devops-platform:ci-20`. This section supersedes earlier current-state descriptions without changing historical results.
+
+### Implementation and regression acceptance
+
+| Check | Recorded result |
+|---|---|
+| Common source preparation | 106/106 consolidated checks |
+| Deployment preflight | 30/30 |
+| Controlled Secret rotation | Passed |
+| Final deployment checks | 7/7 |
+| Runtime acceptance wrapper | 22/22 |
+| Production verifier | 88/88; actual exit 0 |
+| Automation regression | 39/39 |
+| Repeated validate-only | Passed |
+| Repeat deployment | Passed |
+| Missing image protection | Passed |
+| Incorrect replica expectation | Rejected as expected |
+| Stability | 12/12 samples |
+| Safe source export | 12/12 fingerprints |
+
+### Evidence integrity and preservation
+
+All 12 common source fingerprints matched. Two ready Pods and two matching endpoints were verified; M4 identity and health were preserved. Temporary port-forward was cleaned up. Git baseline was unchanged. Local evidence reference: `20261219-182522` under `M5-Common-Reconciliation-Evidence`.
+
+### Limitations and closure status
+
+These are recorded point-in-time results, not a new live audit. Original failure experiments remain historical; the common regression does not repeat every original experiment. Sampled availability does not establish continuous availability. The Secret demonstrates configuration injection, not authentication. Single-node local operation, registry integration, monitoring, AI remediation and production hardening remain limitations or future work. Common documentation installation, team equivalence, Git closure and the common Word guidebook remain pending.
+
+## M5-R.9 final local acceptance
+
+- Common source: 12/12; common documentation: 6/6; individual documentation: 2/2 before this record update.
+- Initial Docker and Kubernetes connectivity interruption; M4 and both Pods last terminated with exit 137 at the same recorded second. Exact initiating cause unconfirmed; M4 OOMKilled=false.
+- Original M4 container restarted and preserved. Historical Pod restart counts 1 and 2 remained unchanged across 12 observations.
+- Approved rolling restart and annotation removal completed two rollouts; replacement Pods had zero restarts across 12 observations. Continuous availability was not independently measured.
+- ConfigMap and Secret versions, local Secret fingerprint, approved image and M4 identity preserved; no public configuration drift.
+- Production verifier: 88/88, exit 0; pytest: 1 passed in 1.15s; consolidated recovery exit 0.
+- Evidence directories: M5-R9-Upasana-Recovery-20261219-225506-363 and M5-R9-Upasana-20261219-225733-116 under the user profile.
+- Regression covered existing runtime and image, not fresh Jenkins, Terraform or Ansible execution.
+- R.9 team acceptance completed from submitted records; Git integration remains pending.

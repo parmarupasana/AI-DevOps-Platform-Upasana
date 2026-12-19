@@ -23,3 +23,8 @@ Jenkinsfile text eol=lf
 .gitignore text eol=lf
 .dockerignore text eol=lf
 .gitattributes text eol=lf
+
+# M5 - Kubernetes deployment source files.
+kubernetes/**/*.yaml text eol=lf
+kubernetes/**/*.yml text eol=lf
+kubernetes/**/*.ps1 text eol=lf

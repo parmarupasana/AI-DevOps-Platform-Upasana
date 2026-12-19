@@ -21,13 +21,18 @@ param(
     [string]$ImageTag = '',
 
     [ValidateRange(1, 3)]
-    [int]$ExpectedReplicas = 1,
+    [int]$ExpectedReplicas = 2,
 
     [ValidateSet('development', 'staging')]
     [string]$ExpectedEnvironment = 'development',
 
     [ValidateRange(0, 100)]
-    [int]$MaxRestartCount = 0
+    [int]$MaxRestartCount = 0,
+
+    [switch]$CheckLocalAccess,
+
+    [ValidateRange(1024, 65535)]
+    [int]$LocalPort = 5002
 )
 
 $ErrorActionPreference = 'Stop'
@@ -158,7 +163,7 @@ function Test-ProbeDefinition {
         $Probe.httpGet.scheme -ceq 'HTTP' -and
         [int]$Probe.initialDelaySeconds -eq 0 -and
         $Probe.periodSeconds -eq $Period -and
-        $Probe.timeoutSeconds -eq 2 -and
+        $Probe.timeoutSeconds -eq 3 -and
         $Probe.failureThreshold -eq $FailureThreshold -and
         $Probe.successThreshold -eq 1
     )
@@ -383,6 +388,67 @@ try {
     Assert-VerificationCheck `
         'Service account token mounting disabled' `
         ($D.spec.template.spec.automountServiceAccountToken -eq $false)
+
+    # Common container security verification
+
+    $SecurityContext = $Container.securityContext
+
+    Assert-VerificationCheck `
+        'Container privilege escalation disabled' `
+        ($null -ne $SecurityContext -and
+         $SecurityContext.allowPrivilegeEscalation -eq $false)
+
+    Assert-VerificationCheck `
+        'All Linux capabilities dropped' `
+        ($null -ne $SecurityContext -and
+         $null -ne $SecurityContext.capabilities -and
+         @($SecurityContext.capabilities.drop) -ccontains 'ALL')
+
+    $NoAdditionalCapabilities = $false
+
+    if ($SecurityContext -is [PSCustomObject]) {
+
+        $CapabilitiesProperty = (
+            $SecurityContext.PSObject.Properties['capabilities']
+        )
+
+        if (
+            $null -ne $CapabilitiesProperty -and
+            $CapabilitiesProperty.Value -is [PSCustomObject]
+        ) {
+
+            $Capabilities = $CapabilitiesProperty.Value
+
+            $AddProperty = (
+                $Capabilities.PSObject.Properties['add']
+            )
+
+            if ($null -eq $AddProperty) {
+
+                $NoAdditionalCapabilities = $true
+            }
+            elseif ($null -eq $AddProperty.Value) {
+
+                $NoAdditionalCapabilities = $true
+            }
+            elseif ($AddProperty.Value -is [System.Array]) {
+
+                $NoAdditionalCapabilities = (
+                    $AddProperty.Value.Count -eq 0
+                )
+            }
+        }
+    }
+
+    Assert-VerificationCheck `
+        'No additional Linux capabilities granted' `
+        $NoAdditionalCapabilities
+
+    Assert-VerificationCheck `
+        'RuntimeDefault seccomp profile configured' `
+        ($null -ne $SecurityContext -and
+         $null -ne $SecurityContext.seccompProfile -and
+         $SecurityContext.seccompProfile.type -ceq 'RuntimeDefault')
 
     Assert-VerificationCheck `
         'Startup probe definition correct' `
@@ -1014,9 +1080,127 @@ print(json.dumps(checks))
         'No public configuration drift' `
         ($DiffExit -eq 0)
 
+    # -------------------------------------------------------
+    # 10. Optional host-side application verification
+    # -------------------------------------------------------
+
+    if ($CheckLocalAccess) {
+
+        $Stage = 'Host-side application verification'
+        Write-Stage $Stage
+
+        $LocalBaseUrl = "http://127.0.0.1:$LocalPort"
+
+        Write-Host "Local application URL: $LocalBaseUrl"
+
+        $RootResponse = $null
+        $HealthResponse = $null
+        $HealthData = $null
+
+        try {
+
+            $RootResponse = Invoke-WebRequest `
+                -Uri "$LocalBaseUrl/" `
+                -Method Get `
+                -UseBasicParsing `
+                -TimeoutSec 10 `
+                -ErrorAction Stop
+
+        }
+        catch {
+
+            Write-Host 'Host root endpoint request failed.' `
+                -ForegroundColor Yellow
+
+        }
+
+        try {
+
+            $HealthResponse = Invoke-WebRequest `
+                -Uri "$LocalBaseUrl/health" `
+                -Method Get `
+                -UseBasicParsing `
+                -TimeoutSec 10 `
+                -ErrorAction Stop
+
+            $HealthData = $HealthResponse.Content |
+                ConvertFrom-Json -ErrorAction Stop
+
+        }
+        catch {
+
+            Write-Host 'Host health endpoint request or JSON parsing failed.' `
+                -ForegroundColor Yellow
+
+        }
+
+        Add-VerificationCheck `
+            'Host root endpoint HTTP 200' `
+            ($null -ne $RootResponse -and
+             [int]$RootResponse.StatusCode -eq 200)
+
+        Add-VerificationCheck `
+            'Host root response body correct' `
+            ($null -ne $RootResponse -and
+             ([string]$RootResponse.Content).Trim() -ceq
+             'AI DevOps Platform is running')
+
+        Add-VerificationCheck `
+            'Host health endpoint HTTP 200' `
+            ($null -ne $HealthResponse -and
+             [int]$HealthResponse.StatusCode -eq 200)
+
+        $HostHealthStatusCorrect = $false
+        $HostEnvironmentCorrect = $false
+
+        if ($HealthData -is [PSCustomObject]) {
+
+            $StatusProperty = (
+                $HealthData.PSObject.Properties['status']
+            )
+
+            $EnvironmentProperty = (
+                $HealthData.PSObject.Properties['environment']
+            )
+
+            if (
+                $null -ne $StatusProperty -and
+                $StatusProperty.Value -is [string]
+            ) {
+                $HostHealthStatusCorrect = (
+                    $StatusProperty.Value -ceq 'healthy'
+                )
+            }
+
+            if (
+                $null -ne $EnvironmentProperty -and
+                $EnvironmentProperty.Value -is [string]
+            ) {
+                $HostEnvironmentCorrect = (
+                    $EnvironmentProperty.Value -ceq
+                        $ExpectedEnvironment
+                )
+            }
+        }
+
+        Add-VerificationCheck `
+            'Host application health status correct' `
+            $HostHealthStatusCorrect
+
+        Add-VerificationCheck `
+            'Host application environment correct' `
+            $HostEnvironmentCorrect
+
+    }
+    else {
+
+        Write-Host "`nHost-side verification skipped."
+        Write-Host 'Use -CheckLocalAccess to enable it.'
+
+    }
 
     # -------------------------------------------------------
-    # 10. Determine final verification result
+    # 11. Determine final verification result
     # -------------------------------------------------------
 
     $FailedChecks = @(

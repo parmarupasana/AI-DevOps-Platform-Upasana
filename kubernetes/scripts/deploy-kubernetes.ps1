@@ -842,6 +842,134 @@ images:
             -Code $LASTEXITCODE `
             -Operation 'Deployment rollout'
 
+
+        # ---------------------------------------------------
+        # 13. Verify final Deployment state
+        # ---------------------------------------------------
+
+        $Stage = 'Final Deployment verification'
+        Write-Stage $Stage
+
+        $ExpectedReplicas = 2
+
+        $DeploymentJson = kubectl --context=$Context `
+            get deployment $Deployment `
+            -n $Namespace `
+            -o json
+
+        Assert-NativeSuccess `
+            -Code $LASTEXITCODE `
+            -Operation 'Retrieve final Deployment state'
+
+        $DeploymentState = (
+            $DeploymentJson -join "`n"
+        ) | ConvertFrom-Json -ErrorAction Stop
+
+        if ($null -eq $DeploymentState) {
+            throw 'Final Deployment state is empty.'
+        }
+
+        $DesiredReplicas = [int]$DeploymentState.spec.replicas
+        $TotalReplicas = [int]$DeploymentState.status.replicas
+        $UpdatedReplicas = [int]$DeploymentState.status.updatedReplicas
+        $ReadyReplicas = [int]$DeploymentState.status.readyReplicas
+        $AvailableReplicas = [int]$DeploymentState.status.availableReplicas
+        $StatusProperty = $DeploymentState.PSObject.Properties['status']
+
+        if (
+            $null -eq $StatusProperty -or
+            $null -eq $StatusProperty.Value -or
+            $StatusProperty.Value -isnot [PSCustomObject]
+        ) {
+            throw 'Deployment status object is missing or invalid.'
+        }
+
+        $UnavailableReplicasProperty = (
+            $StatusProperty.Value.PSObject.Properties['unavailableReplicas']
+        )
+
+        $UnavailableReplicas = 0
+
+        if ($null -ne $UnavailableReplicasProperty) {
+
+            $UnavailableValue = $UnavailableReplicasProperty.Value
+
+            if (
+                ($UnavailableValue -isnot [int] -and
+                 $UnavailableValue -isnot [long]) -or
+                $UnavailableValue -lt 0 -or
+                $UnavailableValue -gt [int]::MaxValue
+            ) {
+                throw 'Deployment unavailable replica count is invalid.'
+            }
+
+            $UnavailableReplicas = [int]$UnavailableValue
+        }
+
+        $CurrentGeneration = [long]$DeploymentState.metadata.generation
+        $ObservedGeneration = [long]$DeploymentState.status.observedGeneration
+
+        $FinalDeploymentChecks = [ordered]@{
+            DesiredReplicasCorrect = (
+                $DesiredReplicas -eq $ExpectedReplicas
+            )
+
+            TotalReplicasCorrect = (
+                $TotalReplicas -eq $ExpectedReplicas
+            )
+
+            UpdatedReplicasCorrect = (
+                $UpdatedReplicas -eq $ExpectedReplicas
+            )
+
+            ReadyReplicasCorrect = (
+                $ReadyReplicas -eq $ExpectedReplicas
+            )
+
+            AvailableReplicasCorrect = (
+                $AvailableReplicas -eq $ExpectedReplicas
+            )
+
+            NoUnavailableReplicas = (
+                $UnavailableReplicas -eq 0
+            )
+
+            CurrentGenerationObserved = (
+                $CurrentGeneration -gt 0 -and
+                $ObservedGeneration -eq $CurrentGeneration
+            )
+        }
+
+        Write-Host "`nFinal Deployment state:"
+        Write-Host "Expected replicas:    $ExpectedReplicas"
+        Write-Host "Desired replicas:     $DesiredReplicas"
+        Write-Host "Total replicas:       $TotalReplicas"
+        Write-Host "Updated replicas:     $UpdatedReplicas"
+        Write-Host "Ready replicas:       $ReadyReplicas"
+        Write-Host "Available replicas:   $AvailableReplicas"
+        Write-Host "Unavailable replicas: $UnavailableReplicas"
+        Write-Host "Current generation:   $CurrentGeneration"
+        Write-Host "Observed generation:  $ObservedGeneration"
+
+        Write-Host "`nFinal Deployment verification checks:"
+
+        $FinalDeploymentChecks.GetEnumerator() |
+            Format-Table Name, Value -AutoSize |
+            Out-Host
+
+        $PassedFinalChecks = @(
+            $FinalDeploymentChecks.GetEnumerator() |
+                Where-Object { $_.Value -eq $true }
+        ).Count
+
+        $TotalFinalChecks = $FinalDeploymentChecks.Count
+
+        Write-Host "Final Deployment checks: $PassedFinalChecks/$TotalFinalChecks"
+
+        if ($PassedFinalChecks -ne $TotalFinalChecks) {
+            throw 'Final Deployment verification failed.'
+        }
+
         kubectl --context=$Context get deployment `
             $Deployment -n $Namespace
 

@@ -256,4 +256,6 @@ Existing local CI image (Terraform outputs or explicit tag)
 
 M4 Terraform/Ansible resources remain independent. Jenkins is not automatically invoked. Native Kubernetes recovery is not AI-driven remediation. No registry, HPA, integrated monitoring or production availability guarantee is implemented. Reproducibility covers an existing local cluster with retained prerequisites, not a fresh machine.
 
+The reconciled baseline uses two replicas, 3-second HTTP probe timeouts, CPU requests/limits of 100m/250m and memory requests/limits of 64Mi/128Mi per container. Service account token mounting and privilege escalation are disabled; all Linux capabilities are dropped and seccomp uses RuntimeDefault. The common verifier executes 88 checks with host access enabled for the accepted two-replica explicit-image baseline. Both members have passed this runtime baseline; documentation synchronization, final equivalence and Git closure remain separate gates.
+
 See [Kubernetes deployment guide](kubernetes-deployment.md) for configuration, verification and recovery. Actual results belong in the individual verification records.

@@ -319,14 +319,14 @@ Docker socket and local engine access are highly privileged. Restrict execution 
 
 ## 14. Current limitations and future work
 
-- Local Docker Desktop and WSL workflow; cloud and Kubernetes deployment are future scope.
+- Local Docker Desktop and WSL workflow; cloud deployment remains future scope; M5 is a separate local Kubernetes implementation.
 - Existing CI image and installed prerequisites required; no registry publishing or automatic Jenkins-to-M4 trigger.
 - Operator-approved recovery, not autonomous self-healing; no continuous failure detection, automatic rollback or AI decision engine.
 - Provider-specific refresh behavior observed during outage planning; plan-only does not guarantee zero provider side effects.
 - Ansible check mode may fail a post-template assertion because the file is not actually rewritten. Normal recovery is independently verified.
 - Local state, mutable image tags, no orchestration-wide concurrency lock and no production-grade secret management; shared remote state, immutable artifacts and stronger isolation are future improvements.
 - Reference Ansible execution emitted a nonblocking cryptography DSA deprecation warning; dependency maintenance remains necessary.
-- Future M5 adds Kubernetes, M6 observability, M7 AI analysis, M8 integrated failure simulation/recovery and M9 end-to-end validation.
+- M5 adds a separate Kubernetes deployment; future M6 adds observability, M7 AI analysis, M8 integrated failure simulation/recovery and M9 end-to-end validation.
 
 ## 15. Milestone verification checklist
 
@@ -352,3 +352,19 @@ Docker socket and local engine access are highly privileged. Restrict execution 
 - [Terraform source](../infrastructure/terraform/)
 - [Ansible source](../infrastructure/ansible/)
 - [Automation scripts](../infrastructure/scripts/)
+
+## 17. Alternative provider installation
+
+If repeated registry/GitHub connectivity errors prevent initialization, a trusted same-platform provider package and original dependency lock can be used with a filesystem mirror. Preserve all four unpacked package files under `registry.terraform.io/kreuzwerker/docker/3.6.2/windows_amd64` inside a directory outside the repository. Compare SHA256 hashes against the trusted source, copy the original lock, and use:
+
+```powershell
+$Mirror = Read-Host 'Enter absolute path to provider mirror root'
+terraform "-chdir=infrastructure/terraform" init "-plugin-dir=$Mirror" -lockfile=readonly
+```
+
+The unified script does not pass `-plugin-dir`; if offline operation is required across subsequent init calls, configure a suitable persistent provider installation mirror and verify the full workflow separately. Do not disable TLS or delete the mirror while Terraform may link to it.
+
+
+## 18. M4 and M5 coexistence
+
+M4 remains Terraform-managed Docker infrastructure on its configured host port (reference 5001). M5 runs independently in `ai-devops` with temporary loopback port-forward 5002. Preserve M4 state, container identity and health during M5 operations. The M4 `infrastructure/scripts/deploy-platform.ps1` is not replaced by M5 automation. See [M5 guide](kubernetes-deployment.md).

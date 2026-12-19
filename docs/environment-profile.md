@@ -414,3 +414,36 @@ Then request `http://127.0.0.1:5002/health` from another terminal. Port-forwardi
 - [Individual verification results](verification-results.md)
 - [Infrastructure automation guide](infrastructure-automation.md)
 - [Kubernetes deployment guide](kubernetes-deployment.md)
+
+---
+
+## M5 common reconciliation — current environment (19 December 2026)
+
+### Environment and runtime
+
+| Item | Accepted value |
+|---|---|
+| Docker Desktop | 4.45.0 |
+| Docker Engine | 28.3.3 |
+| Kubernetes | v1.32.2 |
+| Docker context | `desktop-linux` |
+| Kubernetes context | `docker-desktop` |
+| Namespace | `ai-devops` |
+| Deployment / container | `ai-devops-platform` / `application` |
+| Service | `ai-devops-platform-service` |
+| ConfigMap / Secret | `ai-devops-platform-config` / `ai-devops-platform-secret` |
+| Ready replicas / endpoints | 2 / 2 |
+| Environment / application port | development / 5000 |
+| M4 host port / temporary M5 host port | 5001 / 5002 |
+| Generated overlay | `kubernetes/overlays/local-runtime` |
+
+### Image and Git identity
+
+- Image: `ai-devops-platform:ci-20`.
+- Image ID: `sha256:03fd667dd835ceed3cab286b7320ad2d51384372df1a38d66c90d14526b1015b`.
+- Reconciliation branch: `feature/m5-kubernetes-deployment`.
+- Pre-commit baseline: `dec93287bf930b2e983ef77a7d50de4ed191f228` (not a final reconciliation commit).
+
+### Evidence and security boundaries
+
+Local reconciliation evidence is retained outside Git under `M5-Common-Reconciliation-Evidence`; acceptance reference: `20261219-182522`. Actual Secret values, generated runtime manifests, kubeconfig and Terraform state must not be published. M4 and M5 remain independent. Host access is temporary and loopback-only. Current procedures are in [Kubernetes deployment](kubernetes-deployment.md). Earlier sections are historical, including old replica counts, namespace names and script names. Documentation acceptance, team equivalence and Git closure remain pending.

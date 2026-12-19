@@ -100,7 +100,7 @@ Compare revision label with the Jenkins checkout revision, not necessarily curre
 | Setting | Value |
 |---|---|
 | Name / container | `ai-devops-platform` / `application` |
-| Replicas | 1 |
+| Replicas | 2 |
 | Image | `ai-devops-platform:unconfigured` (replaced before apply) |
 | Pull policy | Never |
 | Strategy | RollingUpdate, maxSurge 1, maxUnavailable 0 |
@@ -108,6 +108,9 @@ Compare revision label with the Jenkins checkout revision, not necessarily curre
 | Progress deadline / min ready | 180 s / 5 s |
 | Termination grace | 30 s |
 | Service account token | automount disabled |
+| Privilege escalation | false |
+| Linux capabilities | drop ALL; no added capabilities |
+| Seccomp | RuntimeDefault |
 
 The selector matches application name and component labels in the Pod template. Do not change immutable selectors in place. Deployment controls ReplicaSets, which maintain desired Pod count. A rollout deadline reports failure but does not automatically roll back.
 
@@ -131,7 +134,7 @@ Expected root `AI DevOps Platform is running`; health HTTP 200 with status `heal
 
 ## 10. ConfigMap
 
-`ai-devops-platform-config` supplies `APP_ENV=development` and `APP_PORT=5000` through `envFrom`. Environment variables are captured at container startup. Updating the ConfigMap does not update existing process environment. For a controlled staging experiment, change APP_ENV in the common ConfigMap temporarily, deploy, restart the Deployment, wait for rollout and verify with `-ExpectedEnvironment staging`. Restore the source value, deploy, restart and verify development. Do not change port independently of Service and probes.
+`ai-devops-platform-config` supplies `APP_ENV=development` and `APP_PORT=5000` through `envFrom`. Environment variables are captured at container startup. Updating the ConfigMap does not update existing process environment. Prefer an isolated temporary namespace and synthetic configuration for refresh experiments. Observe that an existing process retains its old environment after a ConfigMap or Secret update, then recreate the test Pod and verify the new values. Restore and recreate again; clean up only the test namespace. Do not change port independently of Service and probes.
 
 ```powershell
 kubectl --context=docker-desktop -n ai-devops rollout restart deployment/ai-devops-platform
@@ -169,9 +172,9 @@ All probes use HTTP `/health` on named port `http`.
 
 | Probe | Initial delay | Period | Timeout | Failure threshold | Success threshold |
 |---|---:|---:|---:|---:|---:|
-| Startup | 0 | 5 s | 2 s | 12 | 1 |
-| Readiness | 0 | 5 s | 2 s | 3 | 1 |
-| Liveness | 0 | 10 s | 2 s | 3 | 1 |
+| Startup | 0 | 5 s | 3 s | 12 | 1 |
+| Readiness | 0 | 5 s | 3 s | 3 | 1 |
+| Liveness | 0 | 10 s | 3 s | 3 | 1 |
 
 Startup gates the other probes; readiness controls Service eligibility; liveness and startup failures can trigger container restart. Probe timing is not an exact outage guarantee. Docker HEALTHCHECK is separate from Kubernetes probes. Inspect Pod conditions, restart counts and events; exit 137 alone does not establish OOM.
 
@@ -180,13 +183,13 @@ Startup gates the other probes; readiness controls Service eligibility; liveness
 Each container requests 100m CPU and 64Mi memory, with limits 250m CPU and 128Mi memory. Requests influence scheduling; CPU limits may throttle and memory limits may cause termination. QoS is Burstable. Check capacity before scaling; the reference experiment uses at most three replicas.
 
 ```powershell
-kubectl --context=docker-desktop -n ai-devops scale deployment/ai-devops-platform --replicas=2
+kubectl --context=docker-desktop -n ai-devops scale deployment/ai-devops-platform --replicas=3
 kubectl --context=docker-desktop -n ai-devops rollout status deployment/ai-devops-platform --timeout=240s
 kubectl --context=docker-desktop -n ai-devops get pods -o wide
 kubectl --context=docker-desktop -n ai-devops get endpointslice
 ```
 
-Repeat with three only if capacity permits. Restore one using the deployment script. Manual scaling differs from the common baseline, so full verification may fail its final drift check even with `-ExpectedReplicas 2`. No HPA or metrics server is required or claimed.
+Scale to three only if capacity permits. Restore two using the deployment script. Manual scaling differs from the common baseline, so full verification may fail its final drift check even with `-ExpectedReplicas 3`. No HPA or metrics server is required or claimed.
 
 ## 14. Native self-healing
 
@@ -207,6 +210,8 @@ Rollback creates a new revision; history is finite. Different tags may share fil
 
 ## 16. Intentional failure experiments
 
+The table describes historical experiment variants and learning objectives, not mandatory repeated tests. Marker-controlled isolated exec probes were also used to distinguish startup and readiness failures; these are not the common HTTP probe definitions. Missing configuration recovery can occur automatically in the same Pod UID when the required object is created. Selector correction restores endpoints without restarting healthy Pods.
+
 Run only in a trusted lab with explicit approval and a healthy baseline. Use isolated temporary Pods/Services for probe, missing configuration and selector experiments; do not alter the permanent Secret. Use the same verified local image, resource bounds and token-mount restriction. Clean up only resources created for the experiment.
 
 | ID | Injection | Detection | Recovery |
@@ -215,7 +220,7 @@ Run only in a trusted lab with explicit approval and a healthy baseline. Use iso
 | F02 | Liveness path returns 404 | Unhealthy/Killing events and restarts | Correct path and recreate |
 | F03 | Startup path returns 404 | Startup not successful; restarts | Correct path and recreate |
 | F04 | Delete sole application Pod | Replacement; possible zero ready endpoints | ReplicaSet recreates Pod |
-| F05 | Delete one of two Pods | Surviving endpoint and replacement | ReplicaSet recreates Pod; restore one replica |
+| F05 | Delete one of two Pods | Surviving endpoint and replacement | ReplicaSet recreates Pod; restore two replicas |
 | F06 | Missing image in rollout | ErrImageNeverPull; deadline failure | Preserve old ready workload |
 | F07 | Undo failed rollout | Rollout history and health | Operator rollback to known-good revision |
 | F08 | Temporary Pod references missing ConfigMap | CreateContainerConfigError | Create expected temporary ConfigMap |
@@ -242,12 +247,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Deployment failed' }
 | TimeoutSeconds | 240 | 30–900 |
 | ValidateOnly | false | Validation without persistent writes |
 
-The script resolves the root relative to its own location, checks tools, contexts, node, source and ignored runtime paths; resolves and inspects the image; renders public manifests and validates them client-side; checks Secret state; performs server dry-runs; prepares local files, creates missing namespace and Secret, rechecks image identity, applies public resources and waits for rollout. If namespace is absent, validation-only performs namespace server validation rather than full namespaced server validation; normal deployment performs remaining checks after namespace creation. Failure returns nonzero; partial changes may remain and require inspection. No automatic destructive rollback or evidence generation.
+The script resolves the root relative to its own location, checks tools, contexts, node, source and ignored runtime paths; resolves and inspects the image; renders public manifests and validates them client-side; checks Secret state; performs server dry-runs; prepares local files, creates missing namespace and Secret, rechecks image identity, applies public resources and waits for rollout. Final verification requires desired, total, updated, ready and available replicas all equal two, unavailable replicas zero (omitted means zero), and observed generation equal to the current positive generation. If namespace is absent, validation-only performs namespace server validation rather than full namespaced server validation; normal deployment performs remaining checks after namespace creation. Failure returns nonzero; partial changes may remain and require inspection. No automatic destructive rollback or evidence generation.
 
 ## 18. Automated verification
 
+Start the loopback port-forward from section 9 in a separate terminal and wait for two ready nonterminating Pods and matching endpoints before verification. Stop the port-forward afterwards. Pass the same full `-ImageTag` to deploy and verify if explicitly selected.
+
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\kubernetes\scripts\verify-kubernetes.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\kubernetes\scripts\verify-kubernetes.ps1 -CheckLocalAccess -LocalPort 5002
 if ($LASTEXITCODE -ne 0) { throw 'Verification failed' }
 ```
 
@@ -255,11 +262,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Verification failed' }
 |---|---|---|
 | Context | docker-desktop | Only supported context |
 | ImageTag | empty | Same selection as deployment |
-| ExpectedReplicas | 1 | 1–3 |
+| ExpectedReplicas | 2 | 1–3 |
 | ExpectedEnvironment | development | development or staging |
 | MaxRestartCount | 0 | 0–100 |
+| CheckLocalAccess | false | Enable five host HTTP checks; start port-forward separately |
+| LocalPort | 5002 | 1024–65535 |
 
-Checks cover infrastructure, image identity, Deployment strategy, configuration, Secret consistency and Git protection, Pod ownership and runtime image, probes/resources, HTTP responses, Service/EndpointSlices, DNS and public drift. The observed one-replica baseline executes 60 checks; count can vary with replicas and image selection. Fail-fast behavior means failures may stop before later checks. Exit 0 indicates all executed checks passed. Use a nonzero restart allowance only after investigating historical restarts. GNU diff is required; the script attempts to locate it via Git for Windows. Diff exit 0 means no public drift, 1 means differences, other codes indicate error. Never diff the full runtime overlay containing the Secret.
+Checks cover infrastructure, image identity, Deployment strategy, configuration, Secret consistency and Git protection, Pod ownership and runtime image, probes/resources, HTTP responses, Service/EndpointSlices, DNS and public drift. The accepted two-replica explicit-image baseline executes 88 checks with `-CheckLocalAccess -LocalPort 5002` (83 without host checks); count can vary with replicas and image selection. Host checks do not establish ownership of the listener; verify it is your port-forward. Fail-fast behavior means failures may stop before later checks. Exit 0 indicates all executed checks passed. Use a nonzero restart allowance only after investigating historical restarts. GNU diff is required; the script attempts to locate it via Git for Windows. Diff exit 0 means no public drift, 1 means differences, other codes indicate error. Never diff the full runtime overlay containing the Secret.
 
 ## 19. Deployment reproducibility
 
@@ -303,17 +312,17 @@ Keep runtime overlay, evidence, actual Secret files, kubeconfig, `.env`, Terrafo
 
 - [ ] Correct context, Ready node and healthy system components.
 - [ ] Exact local CI image and runtime identity verified.
-- [ ] One ready replica, correct configuration, probes, resources, Service and endpoints.
+- [ ] Two ready nonterminating replicas, correct configuration, probes, resources, Service and endpoints.
 - [ ] HTTP and DNS checks pass; public diff clean; Secret consistency verified privately.
 - [ ] Failure experiments, automation negative tests and reproducibility documented individually.
 - [ ] M4 and Jenkins resources preserved; pytest passes.
 - [ ] Common documents reviewed against actual source; individual evidence separated.
 - [ ] Git protection checked; no sensitive files staged.
 
-Use `feature/m5-kubernetes-deployment`. Review `git status`, `git diff --check`, and stage explicit common files and approved documentation only. Review `git diff --cached --stat` and `git diff --cached --check` before committing. Push the feature branch, open a Pull Request to main, review and merge only after acceptance. Synchronize local main and verify final state. Record actual PR and commit identifiers individually. Do not stage the entire runtime directory.
+Use the approved current milestone feature branch; branch names may differ between members. Review `git status`, `git diff --check`, and stage explicit common files and approved documentation only. Review `git diff --cached --stat` and `git diff --cached --check` before committing. Push the feature branch, open a Pull Request to main, review and merge only after acceptance. Synchronize local main and verify final state. Record actual PR and commit identifiers individually. Do not stage the entire runtime directory.
 
 ## 25. Limitations and future enhancements
 
-Single-node local Kubernetes, existing image and installed tools; not fresh-machine provisioning, multi-node HA, registry publishing or automatic Jenkins deployment. PowerShell 7 and first-time automated Secret generation require independent verification where not exercised. No production Secret manager, encryption-at-rest guarantee, ingress/TLS, HPA, integrated Prometheus/Grafana or AI-driven remediation. Sampled HTTP success does not prove zero downtime. Cross-repository source equivalence and individual Git closure require separate verification. M6 introduces monitoring; M7 AI analysis; M8 integrated failure/recovery; M9 end-to-end validation.
+Single-node local Kubernetes, existing image and installed tools; not fresh-machine provisioning, multi-node HA, registry publishing or automatic Jenkins deployment. PowerShell 7 requires independent verification. Fresh Secret generation was verified during reconciliation; fresh-machine provisioning was not. No production Secret manager, encryption-at-rest guarantee, ingress/TLS, HPA, integrated Prometheus/Grafana or AI-driven remediation. Sampled HTTP success does not prove zero downtime. Cross-repository source equivalence and individual Git closure require separate verification. M6 introduces monitoring; M7 AI analysis; M8 integrated failure/recovery; M9 end-to-end validation.
 
 Related: [README](../README.md), [architecture](architecture.md), [project overview](project-overview.md), [M3 guide](jenkins-cicd.md), [M4 guide](infrastructure-automation.md).

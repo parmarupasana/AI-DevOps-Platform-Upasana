@@ -309,6 +309,8 @@ See [Infrastructure automation guide](docs/infrastructure-automation.md) for set
 - PowerShell scripts validate, deploy and verify the selected existing local CI image. The default image is resolved from Terraform outputs; M4 resources remain separate.
 - Namespace recreation and repeated deployment test reproducibility and idempotency. Individual results and closure are recorded separately.
 
+The reconciled baseline uses two replicas, 3-second HTTP probe timeouts, CPU requests/limits of 100m/250m and memory requests/limits of 64Mi/128Mi per container. Service account token mounting and privilege escalation are disabled; all Linux capabilities are dropped and seccomp uses RuntimeDefault. The common verifier executes 88 checks with host access enabled for the accepted two-replica explicit-image baseline. Both members have passed this runtime baseline; documentation synchronization, final equivalence and Git closure remain separate gates.
+
 See [Kubernetes deployment guide](docs/kubernetes-deployment.md).
 
 ------------------------------------------------------------------------
@@ -1004,6 +1006,8 @@ __pycache__/
 *.pyd
 .vscode/
 *.log
+infrastructure/
+kubernetes/
 ```
 
 This keeps local development artifacts, Git metadata, environment
@@ -1231,23 +1235,29 @@ Use the configured host port if different from 5001. Expected steady-state resul
 
 ## Local Kubernetes deployment (M5)
 
-From the repository root, with Docker Desktop Kubernetes ready:
+From the repository root, with Docker Desktop Kubernetes ready, run the reviewed scripts in child Windows PowerShell processes. The default image is resolved from M4 Terraform outputs; alternatively set `$ImageTag` to a verified full local CI image reference and pass `-ImageTag $ImageTag` consistently to all three invocations.
 
 ```powershell
-& .\kubernetes\scripts\deploy-kubernetes.ps1 -ValidateOnly
-# Proceed only if validation succeeds (exit 0).
-& .\kubernetes\scripts\deploy-kubernetes.ps1
-# Proceed only if deployment succeeds (exit 0).
-& .\kubernetes\scripts\verify-kubernetes.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\kubernetes\scripts\deploy-kubernetes.ps1 -ValidateOnly
+if ($LASTEXITCODE -ne 0) { throw 'Validation failed' }
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\kubernetes\scripts\deploy-kubernetes.ps1
+if ($LASTEXITCODE -ne 0) { throw 'Deployment failed' }
 ```
 
-Expected verification: 60 checks passed, exit 0. In a separate terminal:
+Wait for exactly two ready nonterminating Pods and matching ready endpoints. In a separate terminal, with port 5002 free:
 
 ```powershell
 kubectl --context=docker-desktop -n ai-devops port-forward --address=127.0.0.1 service/ai-devops-platform-service 5002:5000
 ```
 
-Request `http://127.0.0.1:5002/health`; expect healthy development JSON. Stop port-forward with Ctrl+C. Never apply the placeholder image or example Secret directly. Do not print rendered Secret manifests. See the [M5 guide](docs/kubernetes-deployment.md) for explicit image selection, safety checks and recovery.
+In the original terminal:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\kubernetes\scripts\verify-kubernetes.ps1 -CheckLocalAccess -LocalPort 5002
+if ($LASTEXITCODE -ne 0) { throw 'Verification failed' }
+```
+
+Expected: 88/88 for the accepted explicit-image baseline (83 without host checks); counts may depend on image resolution and replica count. Require actual exit 0. Check `http://127.0.0.1:5002/health` for healthy development JSON. Stop your own port-forward with Ctrl+C. Never apply the placeholder image or example Secret directly or print rendered Secret manifests. See the [M5 guide](docs/kubernetes-deployment.md).
 
 # 18. Automated Testing
 
@@ -1700,6 +1710,8 @@ See [M4 guide](docs/infrastructure-automation.md) and individual verification re
 - PowerShell scripts validate, deploy and verify the selected existing local CI image. The default image is resolved from Terraform outputs; M4 resources remain separate.
 - Namespace recreation and repeated deployment test reproducibility and idempotency. Individual results and closure are recorded separately.
 
+The reconciled baseline uses two replicas, 3-second HTTP probe timeouts, CPU requests/limits of 100m/250m and memory requests/limits of 64Mi/128Mi per container. Service account token mounting and privilege escalation are disabled; all Linux capabilities are dropped and seccomp uses RuntimeDefault. The common verifier executes 88 checks with host access enabled for the accepted two-replica explicit-image baseline. Both members have passed this runtime baseline; documentation synchronization, final equivalence and Git closure remain separate gates.
+
 See [M5 guide](docs/kubernetes-deployment.md).
 
 ------------------------------------------------------------------------
@@ -1918,7 +1930,7 @@ These are common verification criteria, not a claim that every member has comple
 
 ### M5 Kubernetes verification contract
 
-Expected outcomes: exact local image identity, healthy endpoints, correct configuration and probes, scaling and recovery, safe rollback, 60 automated checks, repeat deployment without unwanted recreation, and preserved M4 resources. See [individual verification results](docs/verification-results.md) for actual outcomes.
+Expected outcomes: exact local image identity, healthy endpoints, correct configuration and probes, scaling and recovery, safe rollback, 88 checks with host access for the accepted explicit-image baseline, repeat deployment without unwanted recreation, and preserved M4 resources. See [individual verification results](docs/verification-results.md) for actual outcomes.
 
 # 28. Milestone Summary
 
