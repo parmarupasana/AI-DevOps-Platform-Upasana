@@ -166,3 +166,16 @@ vault_password.txt
 
 # Infrastructure local evidence
 infrastructure/evidence/
+
+# M5 - Kubernetes local configuration and evidence
+kubernetes/evidence/
+kubernetes/overlays/local-runtime/
+kubernetes/**/*.local.yaml
+kubernetes/**/*.local.yml
+kubernetes/**/*.local.json
+kubernetes/**/secret.yaml
+kubernetes/**/secrets.yaml
+kubernetes/**/secret.env
+kubernetes/**/kubeconfig
+kubernetes/**/kubeconfig.yaml
+kubernetes/**/kubeconfig.yml

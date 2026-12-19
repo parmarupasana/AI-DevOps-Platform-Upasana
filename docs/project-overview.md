@@ -18,7 +18,7 @@ Specific objectives:
 - Establish a version-controlled and reproducible development workflow.
 - Automate application testing and Docker image generation through Jenkins.
 - Standardize supported application inputs through a deployment contract.
-- Provision and verify local infrastructure using Terraform and Ansible; extend deployment to Kubernetes in a later milestone.
+- Provision and verify local infrastructure using Terraform and Ansible; deploy the reference workload to local Kubernetes.
 - Collect operational logs, metrics and health information.
 - Explore AI-assisted failure classification, root cause hypotheses and remediation recommendations.
 - Evaluate the integrated platform through controlled failure and recovery experiments.
@@ -33,7 +33,7 @@ This project investigates how standardized application contracts, automated qual
 
 ## 3. Proposed Solution
 
-The proposed platform separates the application workload from the DevOps infrastructure. GitHub provides version-controlled source; Jenkins validates configuration, tests supported workloads and builds Docker images. M4 introduces local infrastructure provisioning and configuration verification through Terraform and Ansible. Later milestones extend deployment to Kubernetes, monitoring and AI-assisted analysis of operational evidence.
+The proposed platform separates the application workload from the DevOps infrastructure. GitHub provides version-controlled source; Jenkins validates configuration, tests supported workloads and builds Docker images. M4 introduces local infrastructure provisioning and configuration verification through Terraform and Ansible. M5 adds local Kubernetes deployment; later milestones introduce monitoring and AI-assisted analysis of operational evidence.
 
 Both members independently implement the entire project using a shared technical design, rather than sharing one running Jenkins controller or Docker image store. The design is local-first and incremental. Each milestone establishes a working baseline before additional components are integrated. Configuration changes should be version-controlled where practical, and automated quality gates should prevent unsuitable changes from advancing.
 
@@ -54,7 +54,7 @@ The M3 CI pipeline ends at a versioned image in the local Docker image store. M4
 | Controlled test failure and manual recovery | Recorded M3 experiments; see individual evidence |
 | Local Docker infrastructure provisioning, configuration management and verification | Implemented reference design (M4); see individual evidence |
 | Parameterized deployment, drift detection, recovery and reproducibility | Implemented reference design (M4); see individual evidence |
-| Kubernetes deployment | Planned (M5) |
+| Kubernetes deployment | Reference implemented (M5) |
 | Integrated monitoring and observability | Planned (M6) |
 | AI-powered DevOps analysis | Planned (M7) |
 | Integrated failure simulation and recovery | Planned (M8) |
@@ -75,7 +75,7 @@ The current test checks HTTP 200 and the JSON status `healthy` from `/health`. I
 | Terraform / Docker provider | Local container and network provisioning | Implemented (M4) |
 | Ansible / Ubuntu WSL2 | Operational configuration and platform verification | Implemented (M4) |
 | PowerShell / Bash | Operator-initiated deployment and integration | Implemented (M4) |
-| Kubernetes | Container orchestration | Planned |
+| Kubernetes / Kustomize | Container orchestration | Reference implemented (M5) |
 | Prometheus / Grafana | Metrics collection and visualization | Planned |
 | AI/LLM components | Evidence analysis and troubleshooting assistance | Planned |
 
@@ -126,7 +126,7 @@ Application source and deployment contract
     -> Validated recovery workflow
 ```
 
-Infrastructure provisioning supports the deployment environment. Monitoring and AI analysis form a feedback path, not a replacement for deterministic validation or operator oversight. CI, local image generation and operator-initiated local infrastructure automation are implemented in the reference design; registry publishing, Kubernetes, integrated monitoring and AI-assisted recovery remain future work.
+Infrastructure provisioning supports the deployment environment. Monitoring and AI analysis form a feedback path, not a replacement for deterministic validation or operator oversight. CI, local image generation and operator-initiated local infrastructure automation are implemented in the reference design; registry publishing, integrated monitoring and AI-assisted recovery remain future work.
 
 See [architecture.md](architecture.md) for the detailed topology, control flow and trust boundary.
 
@@ -215,7 +215,7 @@ M4 uses a dedicated Terraform-managed bridge network and loopback-only applicati
 | M2 | Docker containerization | Completed |
 | M3 | Jenkins CI/CD foundation | Implemented; individual closure evidence recorded separately |
 | M4 | Infrastructure automation | Reference implementation available; individual verification and closure tracked separately |
-| M5 | Kubernetes deployment | Planned |
+| M5 | Kubernetes deployment | Reference implemented; individual verification and closure tracked separately |
 | M6 | Monitoring and observability | Planned |
 | M7 | AI-powered DevOps analysis | Planned |
 | M8 | Failure simulation and recovery | Planned |
@@ -236,3 +236,24 @@ Maintain the same README, architecture, project overview, Jenkins guide and infr
 - [Authoritative Jenkins Pipeline](../Jenkinsfile)
 - [Individual environment profile](environment-profile.md)
 - [Individual verification results](verification-results.md)
+
+## M5 implemented Kubernetes reference architecture
+
+- Docker Desktop Kubernetes hosts the reference workload in namespace `ai-devops` using Kustomize, a Deployment and a ClusterIP Service.
+- ConfigMaps and a locally managed Opaque Secret supply configuration; startup, readiness and liveness probes use `/health`.
+- Manual scaling, native self-healing, rolling updates, rollback and controlled failure experiments form the verification procedure.
+- PowerShell scripts validate, deploy and verify the selected existing local CI image. The default image is resolved from Terraform outputs; M4 resources remain separate.
+- Namespace recreation and repeated deployment test reproducibility and idempotency. Individual results and closure are recorded separately.
+
+```text
+Existing local CI image (Terraform outputs or explicit tag)
+    -> PowerShell validation and Kustomize public manifests
+    -> Namespace + ConfigMap + protected local Secret
+    -> Deployment -> ReplicaSet -> Pods (port 5000)
+    -> ClusterIP Service -> local port-forward (5002)
+    -> Automated verification of health, identity and configuration
+```
+
+M4 Terraform/Ansible resources remain independent. Jenkins is not automatically invoked. Native Kubernetes recovery is not AI-driven remediation. No registry, HPA, integrated monitoring or production availability guarantee is implemented. Reproducibility covers an existing local cluster with retained prerequisites, not a fresh machine.
+
+See [Kubernetes deployment guide](kubernetes-deployment.md) for configuration, verification and recovery. Actual results belong in the individual verification records.

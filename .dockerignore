@@ -15,3 +15,6 @@ __pycache__/
 
 # M4 - Infrastructure Automation
 infrastructure/
+
+# Kubernetes deployment files
+kubernetes/

@@ -1,6 +1,6 @@
 # Individual Environment Profile — Upasana Parmar
 
-**Baseline:** M3 environment recorded 12–13 December 2026; M4 environment and recovery verification recorded 13 December 2026. M3 was merged at `cf9877f`; M4 implementation and recovery experiments are verified, with documentation and repository closure pending. This is an individual record, not shared configuration for the other member. Update it when the environment changes; retain historical evidence in [verification results](verification-results.md).
+**Baseline:** M3 environment recorded 12–13 December 2026; M4 environment and recovery verification recorded 13 December 2026. M3 was merged at `cf9877f`; M4 was merged through PR #5 at `b9b7509`, with post-merge regression verified on 13 December 2026; the subsequent M4 closure baseline is `80e1abf`. M5 technical verification through M5.16 was completed on 19 December 2026; documentation and Git closure remain in progress. This is an individual record, not shared configuration for the other member. Update it when the environment changes; retain historical evidence in [verification results](verification-results.md).
 
 ## 1. Repository and development environment
 
@@ -268,7 +268,144 @@ Invoke-RestMethod http://127.0.0.1:5001/health
 - The configuration drift check-mode assertion failed as expected because check mode did not actually write the proposed correction. Normal recovery and subsequent idempotency passed.
 - Reproducibility was demonstrated on this existing toolchain using the retained local image, not a clean-machine bootstrap.
 
-## 8. Related documentation
+## 8. M5 Kubernetes orchestration environment (14–19 December 2026)
+
+This section records Upasana's individual configuration and the final M5.16 snapshot, not values to hardcode into common manifests. See [Kubernetes deployment guide](kubernetes-deployment.md) for shared procedures and [verification results](verification-results.md) for experiment outcomes.
+
+### 8.1. Host and cluster
+
+| Item | Observed configuration |
+|---|---|
+| M5 branch | `feature/m5-kubernetes-deployment` |
+| Starting commit | `80e1abf` |
+| Shell | Windows PowerShell 5.1.26100.10248, `.venv` |
+| Docker Desktop / engine | 4.45.0 / 28.3.3 |
+| Docker context / architecture | `desktop-linux` / linux/amd64 |
+| Backend | WSL2; containerd image store enabled |
+| Kubernetes provisioner | Docker Desktop kubeadm |
+| Kubernetes client / server | v1.32.2 / v1.32.2 |
+| Kubernetes context / node | `docker-desktop` / `docker-desktop` |
+| API endpoint | `https://kubernetes.docker.internal:6443` |
+| Kustomize | v5.5.0 |
+| Node topology / runtime | Single control-plane node / docker://28.3.3 |
+| Host RAM / logical CPUs | 7.74 GiB / 8 |
+| Node allocatable | 8 CPU, 3774120 Ki memory (approximately 3.60 GiB), recorded baseline |
+| Minikube | CLI v1.37.0; existing unavailable profile retained, not used for M5 |
+| Jenkins | Stopped during M5; existing controller, images and `jenkins_home` preserved |
+
+Host memory was constrained during testing. One application replica is the normal baseline; two and three replicas were tested temporarily. Four replicas were not tested. Do not interpret allocatable capacity or declared requests as measured resource utilization. Do not reset Kubernetes, switch image stores or prune Docker resources merely to refresh this record.
+
+### 8.2. Workload and networking
+
+| Setting | Actual value |
+|---|---|
+| Namespace | `ai-devops` |
+| Deployment / container | `ai-devops-platform` / `application` |
+| Service | `ai-devops-platform-service` |
+| Service type | ClusterIP |
+| Service DNS | `ai-devops-platform-service.ai-devops.svc.cluster.local` |
+| Service / container port | TCP 5000 / named port `http` (5000) |
+| Local access | `127.0.0.1:5002` via temporary kubectl port-forward |
+| M4 access (separate) | `http://127.0.0.1:5001/health` |
+| Default replicas | 1 |
+| Tested replica range | 1–3 |
+| CPU request / limit | 100m / 250m per container |
+| Memory request / limit | 64Mi / 128Mi per container |
+| Rollout | RollingUpdate, maxSurge 1, maxUnavailable 0 |
+| Revision history / progress deadline | 5 / 180 seconds |
+| Minimum ready time / termination grace | 5 / 30 seconds |
+| Service account token automount | false |
+| ConfigMap | `ai-devops-platform-config` |
+| APP_ENV / APP_PORT | development / 5000 |
+| Secret | `ai-devops-platform-secret`, Opaque |
+| Secret key | `APP_SECRET_KEY` (synthetic local credential; not consumed by Flask authentication) |
+
+All three probes use HTTP `/health` on named port `http`, timeout 2 seconds, initial delay 0 and success threshold 1.
+
+| Probe | Period | Failure threshold |
+|---|---:|---:|
+| Startup | 5 seconds | 12 |
+| Readiness | 5 seconds | 3 |
+| Liveness | 10 seconds | 3 |
+
+### 8.3. Image identity and automation
+
+| Item | Actual configuration |
+|---|---|
+| Default image | `ai-devops-platform:ci-20` |
+| Image ID | `sha256:03fd667dd835ceed3cab286b7320ad2d51384372df1a38d66c90d14526b1015b` |
+| OCI revision | `71121eeaba39c81f4c0a1454d168fdd18c33a05e` |
+| Pull policy | Never |
+| Image selection | Existing Terraform outputs `application_image` and `application_image_id` by default |
+| Common base / overlay | `kubernetes/base/` / `kubernetes/overlays/local/` |
+| Generated runtime overlay | `kubernetes/overlays/local-runtime/` (ignored) |
+| Local Secret manifest | `kubernetes/overlays/local-runtime/secret.yaml` (ignored) |
+| Deployment script | `kubernetes/scripts/deploy-kubernetes.ps1` |
+| Verification script | `kubernetes/scripts/verify-kubernetes.ps1` |
+| Evidence directory | `kubernetes/evidence/` (ignored; 13 files at M5.16 closure) |
+
+The existing CI-20 image is reused without rebuilding or publishing to a registry. The common Deployment placeholder is replaced at deployment time. CI-19 was temporarily used for rollout testing and CI-20 restored. Deployment is operator-initiated, not triggered automatically by Jenkins. PowerShell 5.1 was tested; PowerShell 7 and a clean-machine bootstrap remain unverified.
+
+### 8.4. Final runtime snapshot after namespace recreation
+
+Observed on 19 December 2026 at M5.16 closure. Resource identities are dynamic and may change after later recreation or restart.
+
+| Item | Observed value |
+|---|---|
+| Namespace UID | `a3021eb1-6ef0-4ee6-8e95-fd154229a892` |
+| Deployment UID | `5c623201-e636-43bd-8a0e-0977798210c1` |
+| Deployment generation / revision | 1 / 1 |
+| ReplicaSet | `ai-devops-platform-565fb66b46` |
+| ReplicaSet UID | `bda30eda-5936-4907-ac4e-ef87e49e8553` |
+| Pod | `ai-devops-platform-565fb66b46-xn8g7` |
+| Pod UID | `75318bd9-29a4-4e99-9986-3bb9b2646daf` |
+| Pod IP | `10.1.0.56` |
+| Container ID | `docker://5fda6fa450b8cd1d1219d93e28f46360dfedf8defd73bd09b2be67904d0bf5f5` |
+| Ready replicas / restarts | 1 / 0 |
+| Service UID | `a8649305-42d0-4d0a-bba5-67bf4ff0d273` |
+| ClusterIP | `10.107.79.7` |
+| ConfigMap UID | `41062efc-a8b8-414f-a512-f3e761e0b0b8` |
+| Secret UID | `0add2101-e309-4ef1-8a18-6978669d5d58` |
+| Application health | HTTP 200, healthy, development |
+
+The previous namespace and live rollout history were intentionally removed with operator approval. The local credential and runtime overlay were preserved, and M4 retained its existing container identity. This was application namespace recreation, not cluster recreation.
+
+### 8.5. Refresh and access commands
+
+Run from the repository root. These inspection commands do not deploy or change manifests.
+
+```powershell
+git branch --show-current
+$PSVersionTable.PSVersion
+docker context show
+kubectl config current-context
+kubectl --context=docker-desktop version
+kubectl --context=docker-desktop get nodes
+kubectl --context=docker-desktop -n ai-devops get deployment,replicaset,pod,service,configmap
+kubectl --context=docker-desktop -n ai-devops get secret ai-devops-platform-secret -o name
+terraform '-chdir=infrastructure/terraform' output -raw application_image
+terraform '-chdir=infrastructure/terraform' output -raw application_image_id
+Invoke-RestMethod http://127.0.0.1:5001/health
+```
+
+For temporary local access, run in a separate terminal and stop with Ctrl+C when finished:
+
+```powershell
+kubectl --context=docker-desktop -n ai-devops port-forward --address=127.0.0.1 service/ai-devops-platform-service 5002:5000
+```
+
+Then request `http://127.0.0.1:5002/health` from another terminal. Port-forwarding is not a permanent host binding and does not itself establish ClusterIP routing.
+
+### 8.6. Security and maintenance boundaries
+
+- Keep the actual Secret, generated overlay and evidence outside Git tracking. Track only the placeholder example. Never apply the example directly.
+- The synthetic credential is generated from 32 random bytes and represented as 44 printable base64 characters. Base64 is not encryption. Do not publish the value, credential fingerprints, raw Secret YAML, full rendered runtime overlay or Secret-containing diffs.
+- The deployment script refuses missing-local/existing-cluster or mismatched credentials. Rotation requires a separate intentional procedure. Public-only manifest comparison avoids exposing Secret data.
+- The temporary Windows DPAPI recovery backup used for M5.16 was verified and removed after successful recreation. No persistent encrypted backup or external secret manager is established by this test.
+- Docker daemon TCP without TLS was disabled in the recorded setup. Keep Docker and Kubernetes access restricted to trusted users.
+- Preserve M4 resources, historical images and Jenkins storage. Native Kubernetes recovery and operator rollback are not AI remediation. Monitoring and AI integration remain future milestones.
+
+## 9. Related documentation
 
 - [Common README](../README.md)
 - [Project overview](project-overview.md)
@@ -276,3 +413,4 @@ Invoke-RestMethod http://127.0.0.1:5001/health
 - [Jenkins guide](jenkins-cicd.md)
 - [Individual verification results](verification-results.md)
 - [Infrastructure automation guide](infrastructure-automation.md)
+- [Kubernetes deployment guide](kubernetes-deployment.md)
